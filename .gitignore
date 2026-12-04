@@ -1,0 +1,55 @@
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.idea/
+*.swp
+*.swo
+*~
+
+# .NET build output and test artifacts
+**/bin/
+**/obj/
+**/TestResults/
+**/BenchmarkDotNet.Artifacts/
+artifacts/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.csproj.user
+*.tsbuildinfo
+
+# Local .NET / application secrets and databases
+appsettings.*.local.json
+*.db
+*.db-shm
+*.db-wal
+*.pfx
+*.p12
+
+# Node / frontend build output
+node_modules/
+/Frontend/dist/
+/Frontend/dist-ssr/
+/Frontend/build/
+/Frontend/.react-router/
+/Frontend/coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.local
+
+# Environment files (keep the example/template if one is added)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log

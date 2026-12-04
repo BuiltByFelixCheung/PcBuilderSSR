@@ -1,0 +1,58 @@
+import { index, route } from "@react-router/dev/routes";
+
+export default [
+  index("routes/home.tsx"),
+
+  route("catalog/chassis", "routes/catalog/ChassisList.tsx", { id: "catalog-list-chassis" }),
+  route("catalog/chassis/:chassisId", "routes/catalog/ChassisDetail.tsx", { id: "catalog-detail-chassis" }),
+  route("catalog/motherboards", "routes/catalog/MotherboardList.tsx", { id: "catalog-list-motherboards" }),
+  route("catalog/motherboards/:motherboardId", "routes/catalog/MotherboardDetail.tsx", { id: "catalog-detail-motherboards" }),
+  route("catalog/cpus", "routes/catalog/CpuList.tsx", { id: "catalog-list-cpus" }),
+  route("catalog/cpus/:cpuId", "routes/catalog/CpuDetail.tsx", { id: "catalog-detail-cpus" }),
+  route("catalog/graphics-cards", "routes/catalog/GraphicsCardList.tsx", { id: "catalog-list-graphics-cards" }),
+  route("catalog/graphics-cards/:graphicsCardId", "routes/catalog/GraphicsCardDetail.tsx", { id: "catalog-detail-graphics-cards" }),
+  route("catalog/memories", "routes/catalog/RamList.tsx", { id: "catalog-list-memories" }),
+  route("catalog/memories/:memoryId", "routes/catalog/RamDetail.tsx", { id: "catalog-detail-memories" }),
+  route("catalog/storage", "routes/catalog/StorageList.tsx", { id: "catalog-list-storage" }),
+  route("catalog/storage/:storageId", "routes/catalog/StorageDetail.tsx", { id: "catalog-detail-storage" }),
+  route("catalog/psus", "routes/catalog/PsuList.tsx", { id: "catalog-list-psus" }),
+  route("catalog/psus/:psuId", "routes/catalog/PsuDetail.tsx", { id: "catalog-detail-psus" }),
+  route("catalog/cpu-coolers", "routes/catalog/CpuCoolerList.tsx", { id: "catalog-list-cpu-coolers" }),
+  route("catalog/cpu-coolers/:cpuCoolerId", "routes/catalog/CpuCoolerDetail.tsx", { id: "catalog-detail-cpu-coolers" }),
+  route("catalog/chassis-fans", "routes/catalog/ChassisFanList.tsx", { id: "catalog-list-chassis-fans" }),
+  route("catalog/chassis-fans/:chassisFanId", "routes/catalog/ChassisFanDetail.tsx", { id: "catalog-detail-chassis-fans" }),
+  route("catalog/wired-network-adapters", "routes/catalog/WiredNetworkAdapterList.tsx", { id: "catalog-list-wired-network-adapters" }),
+  route("catalog/wired-network-adapters/:wiredNetworkAdapterId", "routes/catalog/WiredNetworkAdapterDetail.tsx", { id: "catalog-detail-wired-network-adapters" }),
+  route("catalog/wireless-network-adapters", "routes/catalog/WirelessNetworkAdapterList.tsx", { id: "catalog-list-wireless-network-adapters" }),
+  route("catalog/wireless-network-adapters/:wirelessNetworkAdapterId", "routes/catalog/WirelessNetworkAdapterDetail.tsx", { id: "catalog-detail-wireless-network-adapters" }),
+
+  route("builds", "routes/builds.tsx"),
+  route("builds/me", "routes/own-builds.tsx"),
+  route("builds/current", "routes/build-current.tsx"),
+  route("builds/:buildId/edit", "routes/build-edit.tsx"),
+  route("builds/:buildId", "routes/build-detail.tsx"),
+
+  route("login", "routes/auth/login.tsx"),
+  route("register", "routes/auth/register.tsx"),
+  route("forgot-password", "routes/auth/forgot-password.tsx"),
+  route("reset-password", "routes/auth/reset-password.tsx"),
+  route("account", "routes/auth/account.tsx"),
+  route("change-password", "routes/auth/change-password.tsx"),
+
+  route("catalog/chassis/new", "routes/create-chassis.tsx"),
+  route("catalog/motherboards/new", "routes/create-motherboards.tsx"),
+  route("catalog/cpus/new", "routes/create-cpus.tsx"),
+  route("catalog/psus/new", "routes/create-psus.tsx"),
+  route("catalog/cpu-coolers/new", "routes/create-cpu-coolers.tsx"),
+
+  route("master-data/chipsets", "routes/master/chipsets.tsx"),
+  route("master-data/cpu-series", "routes/master/cpu-series.tsx"),
+  route("master-data/gpu-series", "routes/master/gpu-series.tsx"),
+  route("master-data/gpus", "routes/master/gpus.tsx"),
+  route("master-data/manufacturers", "routes/master/manufacturers.tsx"),
+  route("master-data/sockets", "routes/master/sockets.tsx"),
+
+  route("robots.txt", "routes/robots[.]txt.tsx"),
+  route("sitemap.xml", "routes/sitemap[.]xml.tsx"),
+  route("*", "routes/not-found.tsx"),
+];
