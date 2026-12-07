@@ -14,6 +14,12 @@ type ServerSessionResult = {
 // Loaders sharing one document request must not rotate the refresh cookie twice.
 const sessionCache = new WeakMap<Request, Promise<ServerSessionResult>>();
 
+// React Router hands each loader its own Request instance, so the WeakMap above
+// cannot dedupe the root and route loaders of a single document. Rotate a given
+// refresh token at most once while a refresh is in flight; otherwise concurrent
+// rotations look like token reuse and revoke the user's whole token family.
+const inFlightRefreshes = new Map<string, Promise<ServerSessionResult>>();
+
 /**
  * Restore the current user using only the refresh-token cookie. Any collected
  * Set-Cookie headers are merged into `headers` so a loader can return them.
@@ -24,13 +30,45 @@ export async function getServerSession(
 ): Promise<ServerSession | null> {
   let result = sessionCache.get(request);
   if (!result) {
-    result = resolveServerSession(request);
+    const refreshToken = refreshTokenFromCookieHeader(
+      request.headers.get("cookie"),
+    );
+
+    result = refreshToken
+      ? inFlightRefreshes.get(refreshToken) ??
+        startRefresh(request, refreshToken)
+      : resolveServerSession(request);
+
     sessionCache.set(request, result);
   }
 
   const resolved = await result;
   appendSetCookies(headers, resolved.headers);
   return resolved.session;
+}
+
+function startRefresh(
+  request: Request,
+  refreshToken: string,
+): Promise<ServerSessionResult> {
+  const result = resolveServerSession(request);
+  inFlightRefreshes.set(refreshToken, result);
+  void result.then(
+    () => inFlightRefreshes.delete(refreshToken),
+    () => inFlightRefreshes.delete(refreshToken),
+  );
+  return result;
+}
+
+function refreshTokenFromCookieHeader(cookie: string | null): string | null {
+  if (!cookie) return null;
+  for (const part of cookie.split(";")) {
+    const entry = part.trim();
+    if (entry.startsWith("refreshToken=")) {
+      return entry.slice("refreshToken=".length) || null;
+    }
+  }
+  return null;
 }
 
 async function resolveServerSession(

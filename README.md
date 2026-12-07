@@ -273,7 +273,8 @@ Browser
   -> SSR server fetch -> API_INTERNAL_URL (default http://localhost:5155)
 ```
 
-Refresh cookies are scoped to `/api/auth` and use `SameSite=Lax`. Production
+Refresh cookies are scoped to `/` (the SSR loaders must receive them on page
+requests to restore the session) and use `SameSite=Lax` + `HttpOnly`. Production
 should serve the frontend and `/api` from the same site through a reverse proxy
 and use HTTPS.
 
@@ -344,7 +345,7 @@ Notes:
 | API starts but catalog tables are missing | Apply `PcBuilderDbContext` migrations with `dotnet ef database update`. |
 | Frontend shows "The API is temporarily unavailable" | Backend not running, wrong `API_INTERNAL_URL`, or the API is unreachable from the SSR process. |
 | Browser `/api` calls fail but SSR works | Vite proxy is dev-only; in production route `/api` through a reverse proxy. |
-| Login succeeds but refresh fails | Cookie is scoped to `/api/auth` and is Secure on HTTPS; keep frontend/API same-origin and avoid mixing HTTP/HTTPS. |
+| Login succeeds but refresh fails | The refresh cookie is Secure on HTTPS; keep frontend/API same-origin and avoid mixing HTTP/HTTPS. |
 | Picture upload/download fails | Configure S3 settings and a reachable bucket. |
 | Password-reset mail is not sent | Configure a working SMTP host and check API logs. |
 
