@@ -6,7 +6,7 @@ import { loadCatalogList } from "@/ssr/loaders";
 import { ChassisFanListPage } from "@/pages/catalog/chassis-fans/ChassisFanListPage";
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  return loadCatalogList(request, catalogSection("chassis"));
+  return loadCatalogList(request, catalogSection("chassis-fans"));
 }
 
 export const meta = metaFromLoader;

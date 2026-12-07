@@ -6,7 +6,7 @@ import { loadCatalogDetail } from "@/ssr/loaders";
 import { ChassisFanDetailPage } from "@/pages/catalog/chassis-fans/ChassisFanDetailPage";
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
-  const section = catalogSection("chassis");
+  const section = catalogSection("chassis-fans");
   const id = params.chassisFanId;
   if (!id) throw new Response("Not found", { status: 404 });
   return loadCatalogDetail(request, section, id);

@@ -6,7 +6,7 @@ import { loadCatalogList } from "@/ssr/loaders";
 import { CpuCoolerListPage } from "@/pages/catalog/cpu-coolers/CpuCoolerListPage";
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  return loadCatalogList(request, catalogSection("cpus"));
+  return loadCatalogList(request, catalogSection("cpu-coolers"));
 }
 
 export const meta = metaFromLoader;

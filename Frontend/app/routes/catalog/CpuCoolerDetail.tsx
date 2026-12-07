@@ -6,7 +6,7 @@ import { loadCatalogDetail } from "@/ssr/loaders";
 import { CpuCoolerDetailPage } from "@/pages/catalog/cpu-coolers/CpuCoolerDetailPage";
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
-  const section = catalogSection("cpus");
+  const section = catalogSection("cpu-coolers");
   const id = params.cpuCoolerId;
   if (!id) throw new Response("Not found", { status: 404 });
   return loadCatalogDetail(request, section, id);
