@@ -25,26 +25,26 @@ export async function serverGet<T>(
   return fetchServerApi<T>(request, path, { params });
 }
 
-/** Mirror the API client's QUERY collection request with paging in the URL. */
+/** Mirror the API client's QUERY collection request: paging and filter in the JSON body. */
 export async function serverCatalogQuery<T>(
   request: Request,
   path: string,
   params: ServerCatalogPaging,
   body: unknown,
 ): Promise<T> {
-  const paging = new URLSearchParams({
-    pageIndex: String(params.pageIndex),
-    pageSize: String(params.pageSize),
+  const payload = {
+    pageIndex: params.pageIndex,
+    pageSize: params.pageSize,
     ...(params.sortBy ? { sortBy: params.sortBy } : {}),
     sortDirection: params.sortDirection ?? "asc",
-  });
+    filter: normalizeFilter(body) ?? {},
+  };
 
   return fetchServerApi<T>(request, path, {
-    params: paging,
     init: {
-      method: "POST",
+      method: "QUERY",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(normalizeFilter(body) ?? {}),
+      body: JSON.stringify(payload),
     },
   });
 }

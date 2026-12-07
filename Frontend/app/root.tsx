@@ -31,6 +31,7 @@ import { createQueryClient } from "@/query/query-client";
 import { getServerSession } from "./server/auth";
 import { themeScript } from "./theme";
 import "@/index.css";
+import "@/AppShell.css";
 
 const catalogProductTypes: Record<string, ProductType> = {
   chassis: "chassis",

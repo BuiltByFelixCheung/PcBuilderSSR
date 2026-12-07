@@ -80,6 +80,7 @@ public static class DependencyInjection
         services.AddScoped<IWirelessNetworkAdapterReadStore, WirelessNetworkAdapterReadStore>();
         services.AddScoped<IProductPictureReadStore, ProductPictureReadStore>();
         services.AddScoped<IBuildPictureReadStore, BuildPictureReadStore>();
+        services.AddScoped<ISitemapReadStore, SitemapReadStore>();
 
         // Repositories
         services.AddScoped<IChassisRepository, ChassisRepository>();
