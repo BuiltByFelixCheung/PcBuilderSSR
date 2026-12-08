@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using PcBuilderBackend.Api.Auth;
@@ -39,6 +40,7 @@ public static class AuthEndpoints
 
         group.MapPost("/login", Login)
             .AllowAnonymous()
+            .RequireRateLimiting("auth-strict")
             .Produces<SessionDto>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status423Locked)
@@ -49,6 +51,7 @@ public static class AuthEndpoints
 
         group.MapPost("/refresh", Refresh)
             .AllowAnonymous()
+            .RequireRateLimiting("auth")
             .Produces<SessionDto>()
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
