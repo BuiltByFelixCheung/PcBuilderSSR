@@ -12,8 +12,9 @@ Full-stack PC build planner and parts catalog. The backend is an ASP.NET Core mi
 
 - [Local development and debugging](docs/LOCAL_DEVELOPMENT.md) — prerequisites, configuration, running the API and frontend, debugging, troubleshooting.
 - [Database setup](docs/DATABASE_SETUP.md) — PostgreSQL, migrations, admin seeding.
-- [Self-hosting](docs/SELF_HOSTING.md) — production process layout, reverse proxy, environment variables.
+- [Self-hosting](docs/SELF_HOSTING.md) — Docker Compose, production process layout, reverse proxy, environment variables.
 - [User manual](docs/USER_MANUAL.md) — guests, members, and admins.
+- [AGENTS.md](AGENTS.md) — conventions for coding agents. Cursor loads `.cursor/rules` and `.cursor/skills`. OpenCode loads `AGENTS.md`, the same rules through `opencode.json`, and the skills through the `.opencode/skills` symlink.
 
 ## Prerequisites
 
@@ -32,6 +33,16 @@ Full-stack PC build planner and parts catalog. The backend is an ASP.NET Core mi
 4. From `Frontend/`, run `npm ci` and `npm run dev`.
 
 App: http://localhost:5173 · API: http://localhost:5155
+
+## Production-like stack
+
+`docker-compose.yml` builds the API, the SSR frontend, and an nginx proxy. It does not start PostgreSQL, Redis, or MinIO. Copy `.env.example` to `.env`, point those settings at the services already used by PcBuilder, then:
+
+```bash
+docker compose up -d --build
+```
+
+The proxy publishes `${HTTP_PORT:-8080}`. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
 
 ## Repository layout
 
@@ -53,6 +64,14 @@ Frontend/
   app/                                route modules, root, SSR entry, server API/auth helpers
   src/                                pages, components, hooks, API client, auth, build state, i18n
   test/                               Vitest tests
+deploy/nginx/                         reverse proxy used by Docker Compose
+docker-compose.yml                    API, SSR frontend, and nginx
+.env.example                          Compose and API settings template
+.github/workflows/cursor-automation.yml  push webhook that opens the pull request
+AGENTS.md                             coding-agent conventions
+.cursor/                              Cursor rules, skills, and Bugbot checks
+opencode.json                         loads those rules for OpenCode
+.opencode/skills                      symlink to .cursor/skills
 docs/                                 this documentation
 ```
 

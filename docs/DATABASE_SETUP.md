@@ -2,6 +2,8 @@
 
 PcBuilderSSR uses PostgreSQL for both the catalog and ASP.NET Identity. The two connection strings may point at the same database (the usual local setup) or at separate databases.
 
+`docker-compose.yml` does not start PostgreSQL. A production-like stack reuses the database already used by PcBuilder. The Docker example below is for a machine that does not already have that database.
+
 - Catalog data: `ConnectionStrings:DefaultConnection` (`PcBuilderDbContext`)
 - Identity data: `ConnectionStrings:IdentityConnection` (`ApplicationIdentityDbContext`)
 

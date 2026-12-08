@@ -13,6 +13,8 @@ This guide covers running PcBuilderSSR on a developer machine.
 
 ## 1. Start dependencies
 
+Local development uses its own PostgreSQL and Redis. `docker-compose.yml` is the production-like stack: it starts the API, the SSR frontend, and nginx, and expects PcBuilder's existing PostgreSQL, Redis, and MinIO. Do not use that file to start the databases below.
+
 Docker example:
 
 ```bash
@@ -212,7 +214,7 @@ Browser
   -> SSR server fetch -> API_INTERNAL_URL (default http://localhost:5155)
 ```
 
-Refresh cookies are scoped to `/` (the SSR loaders must receive them on page requests to restore the session) and use `SameSite=Lax` + `HttpOnly`. Production should serve the frontend and `/api` from the same site through a reverse proxy and use HTTPS.
+Refresh cookies are scoped to `/` (the SSR loaders must receive them on page requests to restore the session) and use `SameSite=Strict` + `HttpOnly`. Production should serve the frontend and `/api` from the same site through a reverse proxy and use HTTPS. The Compose proxy in [SELF_HOSTING.md](SELF_HOSTING.md) does that.
 
 ## Testing and checks
 

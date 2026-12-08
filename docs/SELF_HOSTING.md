@@ -72,7 +72,7 @@ npm run start
 
 ## 5. Reverse proxy
 
-Serve the frontend and `/api` from the same site (same origin) so refresh cookies work with `SameSite=Lax` + `HttpOnly` and `Secure` on HTTPS.
+Serve the frontend and `/api` from the same site (same origin) so refresh cookies work with `SameSite=Strict` + `HttpOnly` and `Secure` on HTTPS. The cookies are scoped to `/`.
 
 Typical arrangement:
 
@@ -91,7 +91,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-The proxy listens on port 8080 (`HTTP_PORT` to change it). Browser calls to `/api` go to the API. Every other path, including the server-rendered pages, goes to the React Router process. Inside the stack the frontend calls the API at `http://api:8080`.
+The proxy listens on port 8080 (`HTTP_PORT` to change it). Browser calls to `/api` go to the API. Every other path, including the server-rendered pages, goes to the React Router process. Inside the stack the frontend calls the API at `http://api:8080`. The images are pinned in the Dockerfiles: ASP.NET `11.0.0`, Node `24.23.0`, and nginx `1.30.8`. Rebuild after those tags change.
 
 Point the public HTTPS proxy at the `proxy` service, container port **8080**. Set `PUBLIC_APP_URL` to that external origin. The API uses it for password-reset links, and the frontend uses it for canonical URLs.
 
