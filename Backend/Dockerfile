@@ -1,4 +1,5 @@
-FROM mcr.microsoft.com/dotnet/sdk:11.0.0 AS build
+# Microsoft publishes sdk:11.0. The patch tag sdk:11.0.0 is not on MCR.
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 COPY src/PcBuilderBackend.Domain/PcBuilderBackend.Domain.csproj src/PcBuilderBackend.Domain/
