@@ -8,6 +8,7 @@ using PcBuilderBackend.Api.Endpoints.MasterData;
 using PcBuilderBackend.Api.Endpoints.Seo;
 using PcBuilderBackend.Api.ExceptionHandling;
 using PcBuilderBackend.Api.Extensions;
+using PcBuilderBackend.Api.Middleware;
 using PcBuilderBackend.Application;
 using PcBuilderBackend.Infrastructure;
 using Scalar.AspNetCore;
@@ -76,6 +77,7 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
 app.UseForwardedHeaders();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

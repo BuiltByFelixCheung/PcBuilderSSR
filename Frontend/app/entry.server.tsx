@@ -3,6 +3,7 @@ import { renderToPipeableStream } from "react-dom/server";
 import { ServerRouter } from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import type { EntryContext } from "react-router";
+import { applyDocumentSecurityHeaders } from "./server/security-headers";
 
 export default function handleRequest(
   request: Request,
@@ -18,6 +19,7 @@ export default function handleRequest(
           const body = new PassThrough();
           const stream = createReadableStreamFromReadable(body);
           responseHeaders.set("Content-Type", "text/html; charset=utf-8");
+          applyDocumentSecurityHeaders(responseHeaders, request);
           resolve(
             new Response(stream, {
               status: responseStatusCode,

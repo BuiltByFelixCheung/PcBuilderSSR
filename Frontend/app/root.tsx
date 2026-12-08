@@ -29,7 +29,6 @@ import {
 } from "@/query/reference-data";
 import { createQueryClient } from "@/query/query-client";
 import { getServerSession } from "./server/auth";
-import { themeScript } from "./theme";
 import "@/index.css";
 import "@/AppShell.css";
 
@@ -181,7 +180,7 @@ function RootDocument({
           />
         ) : null}
         <Links />
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script src="/theme-init.js" />
       </head>
       <body>
         {children}
