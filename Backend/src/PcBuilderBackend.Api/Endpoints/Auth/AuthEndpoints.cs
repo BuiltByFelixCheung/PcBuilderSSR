@@ -39,7 +39,7 @@ public static class AuthEndpoints
 
         group.MapPost("/login", Login)
             .AllowAnonymous()
-            .Produces<AuthTokensDto>()
+            .Produces<SessionDto>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status423Locked)
             .ProducesValidationProblem()
@@ -49,14 +49,14 @@ public static class AuthEndpoints
 
         group.MapPost("/refresh", Refresh)
             .AllowAnonymous()
-            .Produces<AuthTokensDto>()
+            .Produces<SessionDto>()
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .WithSummary("Rotate refresh token")
             .WithDescription(
-                "Missing cookie or body token returns 204 (guest). Invalid token returns 401.\n    POST /api/auth/refresh");
+                "Browsers: HttpOnly refreshToken cookie (Path=/). Missing cookie returns 204.\n    POST /api/auth/refresh");
 
         group.MapPost("/logout", Logout)
             .AllowAnonymous()
@@ -150,7 +150,7 @@ public static class AuthEndpoints
         return TypedResults.Created($"{context.Request.Path}", result.User);
     }
 
-    private static async Task<Results<Ok<AuthTokensDto>, UnauthorizedHttpResult, StatusCodeHttpResult>> Login(
+    private static async Task<Results<Ok<SessionDto>, UnauthorizedHttpResult, StatusCodeHttpResult>> Login(
         [Validate] [FromBody] LoginCommand command,
         [FromServices] ISender sender,
         [FromServices] JwtOptions jwt,
@@ -165,17 +165,17 @@ public static class AuthEndpoints
             return TypedResults.Unauthorized();
 
         RefreshTokenCookies.Set(context.Request, context.Response, result.Tokens.RefreshToken, jwt);
-        return TypedResults.Ok(result.Tokens);
+        return TypedResults.Ok(SessionMapping.ToSession(result.Tokens));
     }
 
-    private static async Task<Results<Ok<AuthTokensDto>, NoContent, UnauthorizedHttpResult>> Refresh(
+    private static async Task<Results<Ok<SessionDto>, NoContent, UnauthorizedHttpResult>> Refresh(
         [FromBody] RefreshTokenRequest? body,
         [FromServices] ISender sender,
         [FromServices] JwtOptions jwt,
         HttpContext context,
         CancellationToken cancellationToken)
     {
-        var refreshToken = FirstNonEmpty(body?.RefreshToken, RefreshTokenCookies.Read(context.Request));
+        var refreshToken = RefreshTokenCookies.Read(context.Request);
         if (string.IsNullOrWhiteSpace(refreshToken))
             return TypedResults.NoContent();
 
@@ -184,7 +184,7 @@ public static class AuthEndpoints
             return TypedResults.Unauthorized();
 
         RefreshTokenCookies.Set(context.Request, context.Response, tokens.RefreshToken, jwt);
-        return TypedResults.Ok(tokens);
+        return TypedResults.Ok(SessionMapping.ToSession(tokens));
     }
 
     private static async Task<NoContent> Logout(
@@ -194,7 +194,7 @@ public static class AuthEndpoints
         HttpContext context,
         CancellationToken cancellationToken)
     {
-        var refreshToken = FirstNonEmpty(body?.RefreshToken, RefreshTokenCookies.Read(context.Request));
+        var refreshToken = RefreshTokenCookies.Read(context.Request);
         await sender.Send(new LogoutCommand(refreshToken), cancellationToken);
         RefreshTokenCookies.Delete(context.Request, context.Response, jwt);
         return TypedResults.NoContent();

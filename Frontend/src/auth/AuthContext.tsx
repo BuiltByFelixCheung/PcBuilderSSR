@@ -22,7 +22,8 @@ import {
   AuthRoles,
   type AuthContextValue,
   type AuthRole,
-  type AuthTokens,
+  type ClientSession,
+  type Session,
   type CurrentUser,
   type RegisterInput,
   type ForgotPasswordInput,
@@ -30,10 +31,7 @@ import {
   type ChangePasswordInput,
 } from "./types.ts";
 
-export type InitialSession = {
-  user: CurrentUser;
-  accessToken: string;
-};
+export type InitialSession = ClientSession | null;
 
 export type AuthProviderProps = Readonly<{
   children: ReactNode;
@@ -44,16 +42,11 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
   const [user, setUser] = useState<CurrentUser | null>(
     () => initialSession?.user ?? null,
   );
-  const [accessToken, setAccessToken] = useState<string | null>(
-    () => initialSession?.accessToken ?? null,
-  );
-  const [isReady, setIsReady] = useState(initialSession !== undefined);
-  const accessTokenRef = useRef<string | null>(
-    initialSession?.accessToken ?? null,
-  );
-  const hadInitialSession = useRef(initialSession !== undefined);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [isReady, setIsReady] = useState(false);
+  const accessTokenRef = useRef<string | null>(null);
 
-  const applySession = useCallback((tokens: AuthTokens) => {
+  const applySession = useCallback((tokens: Session) => {
     forgetBuildPictureEditTokens();
     accessTokenRef.current = tokens.accessToken;
     setAccessToken(tokens.accessToken);
@@ -74,31 +67,34 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
     });
   }, [applySession, clearSession]);
 
-  // Root loader revalidation replaces the session state after hydration.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (initialSession === undefined) return;
 
-    accessTokenRef.current = initialSession?.accessToken ?? null;
-    setAccessToken(initialSession?.accessToken ?? null);
     setUser(initialSession?.user ?? null);
-    setIsReady(true);
+    accessTokenRef.current = null;
+    setAccessToken(null);
+    setIsReady(false);
   }, [initialSession]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
-    if (hadInitialSession.current) return;
-
     let cancelled = false;
 
-    void refreshSession().finally(() => {
-      if (!cancelled) setIsReady(true);
+    void refreshSession().then((tokens) => {
+      if (cancelled) return;
+      if (tokens) {
+        applySession(tokens);
+      } else if (initialSession?.user) {
+        clearSession();
+      }
+      setIsReady(true);
     });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applySession, clearSession, initialSession]);
 
   const login = useCallback(
     async (email: string, password: string) => {

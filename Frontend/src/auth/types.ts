@@ -12,9 +12,12 @@ export type CurrentUser = {
   roles: string[];
 };
 
-export type AuthTokens = {
+export type ClientSession = {
+  user: CurrentUser;
+};
+
+export type Session = {
   accessToken: string;
-  refreshToken: string;
   expiresInSeconds: number;
   user: CurrentUser;
 };

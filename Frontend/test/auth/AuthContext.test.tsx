@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthRoles, type AuthTokens } from "@/auth/types.ts";
+import { AuthRoles, type Session } from "@/auth/types.ts";
 import { useAuth } from "@/auth/use-auth.ts";
 import {
   BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY,
@@ -31,9 +31,8 @@ vi.mock("@/api/client.ts", () => ({
 
 import { AuthProvider } from "@/auth/AuthContext.tsx";
 
-const tokens: AuthTokens = {
+const tokens: Session = {
   accessToken: "access",
-  refreshToken: "refresh",
   expiresInSeconds: 60,
   user: {
     id: "1",

@@ -1,6 +1,6 @@
 import { api } from "./client";
 import type {
-  AuthTokens,
+  Session,
   CurrentUser,
   RegisterInput,
   ForgotPasswordInput,
@@ -10,7 +10,7 @@ import type {
 
 export function loginRequest(email: string, password: string) {
   return api
-    .post<AuthTokens>("/auth/login", { email, password })
+    .post<Session>("/auth/login", { email, password })
     .then((response) => response.data);
 }
 

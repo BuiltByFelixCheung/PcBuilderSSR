@@ -1,4 +1,4 @@
-import type { CurrentUser, AuthTokens } from "@/auth/types";
+import type { Session, CurrentUser } from "@/auth/types";
 import { appendSetCookies } from "./cookies";
 
 export type ServerSession = {
@@ -96,34 +96,16 @@ async function resolveServerSession(
     if (!refresh.ok || refresh.status === 204) {
       return { session: null, headers };
     }
-
-    const tokens = (await refresh.json()) as Partial<AuthTokens> | null;
-    if (!tokens?.accessToken) {
+    const body = (await refresh.json()) as Partial<Session> | null;
+    if (!body?.accessToken || !body.user?.id) {
       return { session: null, headers };
     }
 
-    const me = await fetch(apiUrl("/api/auth/me"), {
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${tokens.accessToken}`,
-      },
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!me.ok || me.status === 204) {
-      return { session: null, headers };
-    }
-
-    const user = (await me.json()) as CurrentUser | null;
-    if (!user?.id) {
-      return { session: null, headers };
-    }
-
-    return { session: { user, accessToken: tokens.accessToken }, headers };
+    return {
+      session: { user: body.user, accessToken: body.accessToken },
+      headers,
+    };
   } catch {
-    // Authentication is optional on SSR: an expired cookie or an offline API
-    // must not prevent anonymous pages from rendering.
     return { session: null, headers };
   }
 }

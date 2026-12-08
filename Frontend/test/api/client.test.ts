@@ -1,11 +1,10 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, bindAuthBridge, refreshSession } from "@/api/client.ts";
-import type { AuthTokens } from "@/auth/types.ts";
+import type { Session } from "@/auth/types.ts";
 
-const tokens: AuthTokens = {
+const tokens: Session = {
   accessToken: "new-token",
-  refreshToken: "refresh",
   expiresInSeconds: 60,
   user: {
     id: "1",

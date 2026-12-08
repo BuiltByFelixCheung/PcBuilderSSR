@@ -56,14 +56,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   // getServerSession primes the per-request cache before API reads potentially
   // need the access token. This prevents duplicate refresh-token rotation.
-  const [session, references] = await Promise.all([
+  const [fullSession, references] = await Promise.all([
     getServerSession(request, headers),
     loadReferenceData(request, productType),
   ]);
 
   return routeData(
     {
-      session,
+      session: fullSession ? { user: fullSession.user } : null,
       references,
       language,
       meta: pageMeta(request, { path: url.pathname }),

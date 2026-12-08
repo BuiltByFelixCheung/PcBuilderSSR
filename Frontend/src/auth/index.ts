@@ -6,7 +6,7 @@ export { AuthRoles } from "./types.ts";
 export type {
   AuthContextValue,
   AuthRole,
-  AuthTokens,
+  Session,
   CurrentUser,
   RegisterInput,
 } from "./types.ts";

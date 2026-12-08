@@ -1,9 +1,9 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
-import type { AuthTokens } from "../auth/types";
+import type { Session } from "../auth/types";
 
 type AuthBridge = {
   getAccessToken: () => string | null;
-  applySession: (tokens: AuthTokens) => void;
+  applySession: (tokens: Session) => void;
   clearSession: () => void;
 };
 
@@ -16,7 +16,7 @@ let bridge: AuthBridge = {
   clearSession: () => {},
 };
 
-let refreshPromise: Promise<AuthTokens | null> | null = null;
+let refreshPromise: Promise<Session | null> | null = null;
 const retriedRequests = new WeakSet<InternalAxiosRequestConfig>();
 
 export function bindAuthBridge(next: AuthBridge) {
@@ -70,10 +70,10 @@ api.interceptors.response.use(
   },
 );
 
-export async function refreshSession(): Promise<AuthTokens | null> {
+export async function refreshSession(): Promise<Session | null> {
   refreshPromise ??= (async () => {
     try {
-      const { data, status } = await axios.post<AuthTokens>(
+      const { data, status } = await axios.post<Session>(
         "/api/auth/refresh",
         {},
         { withCredentials: true },
