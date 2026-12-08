@@ -20,6 +20,12 @@ const sessionCache = new WeakMap<Request, Promise<ServerSessionResult>>();
 // rotations look like token reuse and revoke the user's whole token family.
 const inFlightRefreshes = new Map<string, Promise<ServerSessionResult>>();
 
+// Every catalog section loads through its own request. A CPU or motherboard
+// navigation can still be holding the cookie the chassis page just rotated.
+// Sending that cookie to the API again revokes the whole login. Keep the
+// finished rotation for the same window the API treats as concurrent use.
+const rotationMemoryMs = 60_000;
+
 /**
  * Restore the current user using only the refresh-token cookie. Any collected
  * Set-Cookie headers are merged into `headers` so a loader can return them.
@@ -51,11 +57,19 @@ function startRefresh(
   request: Request,
   refreshToken: string,
 ): Promise<ServerSessionResult> {
+  const existing = inFlightRefreshes.get(refreshToken);
+  if (existing) return existing;
+
   const result = resolveServerSession(request);
   inFlightRefreshes.set(refreshToken, result);
+  const forget = () => {
+    if (inFlightRefreshes.get(refreshToken) === result) {
+      inFlightRefreshes.delete(refreshToken);
+    }
+  };
   void result.then(
-    () => inFlightRefreshes.delete(refreshToken),
-    () => inFlightRefreshes.delete(refreshToken),
+    () => setTimeout(forget, rotationMemoryMs),
+    () => setTimeout(forget, rotationMemoryMs),
   );
   return result;
 }

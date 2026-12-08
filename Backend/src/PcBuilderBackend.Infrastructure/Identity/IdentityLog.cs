@@ -19,6 +19,9 @@ internal static partial class IdentityLog
     [LoggerMessage(EventId = 3005, Level = LogLevel.Warning, Message = "Refresh token reuse detected for user {UserId}; family revoked.")]
     public static partial void RefreshTokenReuse(ILogger logger, Guid userId);
 
+    [LoggerMessage(EventId = 3017, Level = LogLevel.Information, Message = "Refresh token for user {UserId} was presented again during the rotation grace window; issued a new token without revoking the family.")]
+    public static partial void RefreshTokenConcurrentReuse(ILogger logger, Guid userId);
+
     [LoggerMessage(EventId = 3006, Level = LogLevel.Information, Message = "Seeded identity roles.")]
     public static partial void RolesSeeded(ILogger logger);
 

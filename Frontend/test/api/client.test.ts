@@ -1,6 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, bindAuthBridge, refreshSession } from "@/api/client.ts";
+import { api, bindAuthBridge, refreshSession, retainSession } from "@/api/client.ts";
 import type { Session } from "@/auth/types.ts";
 
 const tokens: Session = {
@@ -148,6 +148,21 @@ describe("api client", () => {
     vi.spyOn(axios, "post").mockRejectedValue(new Error("nope"));
     await expect(refreshSession()).resolves.toBeNull();
     expect(clearSession).toHaveBeenCalled();
+  });
+
+  it("keeps a login that landed while refresh was failing", async () => {
+    const clearSession = vi.fn();
+    bindAuthBridge({
+      getAccessToken: () => null,
+      applySession: vi.fn(),
+      clearSession,
+    });
+    vi.spyOn(axios, "post").mockImplementation(async () => {
+      retainSession();
+      throw new Error("nope");
+    });
+    await expect(refreshSession()).resolves.toBeNull();
+    expect(clearSession).not.toHaveBeenCalled();
   });
 
   it("does not sign the viewer out when a public build read returns 401", async () => {

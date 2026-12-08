@@ -6,16 +6,15 @@ import type { ProductPicture } from "@/api/catalog/pictures";
 import type { CatalogSection } from "@/catalog-sections";
 import { serverCatalogQuery, serverGet } from "~/server/api";
 import { getServerSession } from "~/server/auth";
-import { redirect } from "react-router";
+import { data, redirect } from "react-router";
 import {
   catalogListMeta,
   pageMeta,
   privateMeta,
   productMeta,
   requestLanguage,
-  type SsrPageMeta,
 } from "@/seo/router-meta";
-import type { AuthRole, CurrentUser } from "@/auth/types";
+import type { AuthRole } from "@/auth/types";
 
 export type CatalogItem = {
   id: string;
@@ -31,6 +30,7 @@ export async function loadCatalogList(
   const category = t(`nav.${section.labelKey}`);
   const path = `/catalog/${section.key}`;
   const params = section.listParams(new URL(request.url).searchParams);
+  const headers = new Headers();
   const initialData = await serverCatalogQuery<PagedResult<CatalogItem>>(
     request,
     section.apiPath,
@@ -40,12 +40,16 @@ export async function loadCatalogList(
       sortDirection: params.sortDirection === "desc" ? "desc" : "asc",
     },
     params.filter,
+    headers,
   );
 
-  return {
-    initialData,
-    meta: catalogListMeta(request, category, path),
-  };
+  return data(
+    {
+      initialData,
+      meta: catalogListMeta(request, category, path),
+    },
+    { headers },
+  );
 }
 
 export async function loadCatalogDetail(
@@ -56,27 +60,34 @@ export async function loadCatalogDetail(
   const t = i18n.getFixedT(requestLanguage(request), "common");
   const category = t(`nav.${section.labelKey}`);
   const path = `/catalog/${section.key}/${id}`;
+  const headers = new Headers();
   const product = await serverGet<CatalogItem>(
     request,
     `${section.apiPath}/${encodeURIComponent(id)}`,
+    undefined,
+    headers,
   );
   const pictures = await serverGet<ProductPicture[]>(
     request,
     "/catalog/pictures",
     { productType: section.productType, productId: id },
+    headers,
   ).catch(() => []);
 
-  return {
-    initialData: product,
-    meta: productMeta(request, {
-      category,
-      categoryPath: `/catalog/${section.key}`,
-      path,
-      name: product.name,
-      manufacturer: product.manufacturerName,
-      pictureId: pictures[0]?.id,
-    }),
-  };
+  return data(
+    {
+      initialData: product,
+      meta: productMeta(request, {
+        category,
+        categoryPath: `/catalog/${section.key}`,
+        path,
+        name: product.name,
+        manufacturer: product.manufacturerName,
+        pictureId: pictures[0]?.id,
+      }),
+    },
+    { headers },
+  );
 }
 
 export async function loadPublicBuilds(request: Request) {
@@ -141,7 +152,7 @@ export async function loadBuilderPage(request: Request, path: string) {
   if (session && !session.user.roles.includes("Member")) {
     throw redirect("/", { headers });
   }
-  return { meta: privateMeta(request, path), user: session?.user };
+  return data({ meta: privateMeta(request, path), user: session?.user }, { headers });
 }
 
 export async function loadPrivatePage(
@@ -153,7 +164,7 @@ export async function loadPrivatePage(
     path: string;
     next?: string;
   },
-): Promise<{ user?: CurrentUser; meta: SsrPageMeta }> {
+) {
   const headers = new Headers();
   const session = await getServerSession(request, headers);
   if (options.guest) {
@@ -171,7 +182,7 @@ export async function loadPrivatePage(
     throw new Response("Forbidden", { status: 403 });
   }
 
-  return { meta: privateMeta(request, options.path) };
+  return data({ meta: privateMeta(request, options.path) }, { headers });
 }
 
 function publicAppUrl(request: Request, path = "/"): string {
