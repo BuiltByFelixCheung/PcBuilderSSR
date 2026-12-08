@@ -16,7 +16,7 @@ import {
   changePasswordRequest,
 } from "../api/auth.ts";
 import { forgetBuildPictureEditTokens } from "../api/builds/picture-edit-token.ts";
-import { bindAuthBridge, refreshSession } from "../api/client.ts";
+import { bindAuthBridge, refreshSession, retainSession } from "../api/client.ts";
 import { AuthContext } from "./auth-context.ts";
 import {
   AuthRoles,
@@ -47,6 +47,7 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
   const accessTokenRef = useRef<string | null>(null);
 
   const applySession = useCallback((tokens: Session) => {
+    retainSession();
     forgetBuildPictureEditTokens();
     accessTokenRef.current = tokens.accessToken;
     setAccessToken(tokens.accessToken);
@@ -71,9 +72,14 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
   useEffect(() => {
     if (initialSession === undefined) return;
 
-    setUser(initialSession?.user ?? null);
-    accessTokenRef.current = null;
-    setAccessToken(null);
+    if (initialSession?.user) {
+      setUser(initialSession.user);
+    } else if (!accessTokenRef.current) {
+      setUser(null);
+    }
+    if (!accessTokenRef.current) {
+      setAccessToken(null);
+    }
     setIsReady(false);
   }, [initialSession]);
   /* eslint-enable react-hooks/set-state-in-effect */

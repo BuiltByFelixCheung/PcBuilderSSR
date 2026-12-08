@@ -20,6 +20,11 @@ const sessionCache = new WeakMap<Request, Promise<ServerSessionResult>>();
 // rotations look like token reuse and revoke the user's whole token family.
 const inFlightRefreshes = new Map<string, Promise<ServerSessionResult>>();
 
+// Loaders for one document start together, but a later read can call
+// getServerSession after the first refresh has already finished. Rotating the
+// same cookie again is reuse and revokes the whole login. Keep the finished
+// result briefly so those later reads reuse it.
+
 /**
  * Restore the current user using only the refresh-token cookie. Any collected
  * Set-Cookie headers are merged into `headers` so a loader can return them.
@@ -51,11 +56,19 @@ function startRefresh(
   request: Request,
   refreshToken: string,
 ): Promise<ServerSessionResult> {
+  const existing = inFlightRefreshes.get(refreshToken);
+  if (existing) return existing;
+
   const result = resolveServerSession(request);
   inFlightRefreshes.set(refreshToken, result);
+  const forget = () => {
+    if (inFlightRefreshes.get(refreshToken) === result) {
+      inFlightRefreshes.delete(refreshToken);
+    }
+  };
   void result.then(
-    () => inFlightRefreshes.delete(refreshToken),
-    () => inFlightRefreshes.delete(refreshToken),
+    () => setTimeout(forget, 10_000),
+    () => setTimeout(forget, 10_000),
   );
   return result;
 }

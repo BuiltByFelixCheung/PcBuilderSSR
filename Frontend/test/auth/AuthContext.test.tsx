@@ -27,6 +27,7 @@ vi.mock("@/api/auth.ts", () => ({
 vi.mock("@/api/client.ts", () => ({
   bindAuthBridge: (...args: unknown[]) => bindAuthBridge(...args),
   refreshSession: (...args: unknown[]) => refreshSession(...args),
+  retainSession: () => {},
 }));
 
 import { AuthProvider } from "@/auth/AuthContext.tsx";
