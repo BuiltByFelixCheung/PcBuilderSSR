@@ -1,0 +1,9 @@
+node_modules/
+build/
+.react-router/
+coverage/
+test/
+.git/
+*.log
+.env
+.env.*

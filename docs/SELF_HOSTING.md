@@ -1,6 +1,6 @@
 # Self-hosting PcBuilderSSR
 
-This guide covers running the API and the React Router SSR frontend in a production-like environment. The repository does not currently ship a multi-stage Dockerfile that combines both processes into one image; you run them separately and put a reverse proxy in front.
+This guide covers running the API and the React Router SSR frontend in a production-like environment. [`docker-compose.yml`](../docker-compose.yml) builds the API and the SSR frontend as separate images and publishes them through one reverse proxy. PostgreSQL, Redis, and MinIO are not part of that file; the API joins the existing PcBuilder Docker network and uses those services. The sections below also describe how to run the two processes yourself.
 
 ## 1. Dependencies
 
@@ -82,7 +82,22 @@ Typical arrangement:
 
 Set `PUBLIC_APP_URL` to the external HTTPS origin. Set `API_INTERNAL_URL` to an address the SSR process can reach (often `http://127.0.0.1:5155` or an internal hostname). It must not include `/api`.
 
-## 6. Notes
+## 6. Docker Compose
+
+From the repository root, copy [`.env.example`](../.env.example) to `.env` and set the connection strings, Redis hostname, and S3 URL to the PostgreSQL, Redis, and MinIO containers already used by PcBuilder. `PCBUILDER_NETWORK` must be a Docker network those containers are attached to (`dokploy-network` on Dokploy).
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+The proxy listens on port 8080 (`HTTP_PORT` to change it). Browser calls to `/api` go to the API. Every other path, including the server-rendered pages, goes to the React Router process. Inside the stack the frontend calls the API at `http://api:8080`.
+
+Point the public HTTPS proxy at the `proxy` service, container port **8080**. Set `PUBLIC_APP_URL` to that external origin. The API uses it for password-reset links, and the frontend uses it for canonical URLs.
+
+Catalog migrations are still applied from a machine with the .NET SDK, as in [DATABASE_SETUP.md](DATABASE_SETUP.md). Identity migrations run when the API starts.
+
+## 7. Notes
 
 - Apply `PcBuilderDbContext` migrations before starting the API in a new environment.
 - Picture uploads require the S3 settings and a reachable bucket.

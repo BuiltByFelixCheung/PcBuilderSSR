@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/TestResults/
+test/
+.git/
+.idea/
+.vs/
+**/*.user
+**/*.db
+**/*.db-shm
+**/*.db-wal
+appsettings.*.local.json
