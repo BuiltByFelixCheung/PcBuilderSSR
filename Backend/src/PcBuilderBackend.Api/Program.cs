@@ -112,6 +112,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapCatalogEndpoints();
 app.MapMasterDataEndpoints();

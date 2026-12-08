@@ -96,7 +96,7 @@ function Probe() {
 describe("AuthProvider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.removeItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
     refreshSession.mockResolvedValue(null);
     loginRequest.mockResolvedValue(tokens);
     registerRequest.mockResolvedValue(tokens.user);
@@ -167,7 +167,7 @@ describe("AuthProvider", () => {
       expect(screen.getByText("user:a@b.c")).toBeInTheDocument(),
     );
 
-    expect(localStorage.getItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY)).toBeNull();
+    expect(sessionStorage.getItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY)).toBeNull();
   });
 
   it("still clears the session if logout fails", async () => {

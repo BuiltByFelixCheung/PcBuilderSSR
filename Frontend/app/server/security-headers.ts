@@ -4,28 +4,33 @@ const COMMON: Record<string, string> = {
   "X-Frame-Options": "DENY",
 };
 
-const CSP_REPORT_ONLY =
+const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self'; " +
   "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
-export function applyDocumentSecurityHeaders(
-  headers: Headers,
-  request: Request,
-  opts?: { cspReportOnly?: boolean },
-) {
+function publicHttps(request: Request): boolean {
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (forwarded === "https") return true;
+  if (new URL(request.url).protocol === "https:") return true;
+  return process.env.PUBLIC_APP_URL?.trim().startsWith("https://") ?? false;
+}
+
+export function applyDocumentSecurityHeaders(headers: Headers, request: Request) {
   for (const [key, value] of Object.entries(COMMON)) {
     if (!headers.has(key)) headers.set(key, value);
   }
-  if (new URL(request.url).protocol === "https:") {
+  if (publicHttps(request)) {
     headers.set(
       "Strict-Transport-Security",
       "max-age=31536000; includeSubDomains",
     );
   }
+  // `npm run dev` leaves NODE_ENV unset or development (report-only).
+  // `npm run start` / react-router-serve sets NODE_ENV=production (enforce).
   const cspHeader =
-    opts?.cspReportOnly !== false
-      ? "Content-Security-Policy-Report-Only"
-      : "Content-Security-Policy";
-  if (!headers.has(cspHeader)) headers.set(cspHeader, CSP_REPORT_ONLY);
+    process.env.NODE_ENV === "production"
+      ? "Content-Security-Policy"
+      : "Content-Security-Policy-Report-Only";
+  if (!headers.has(cspHeader)) headers.set(cspHeader, CSP);
 }

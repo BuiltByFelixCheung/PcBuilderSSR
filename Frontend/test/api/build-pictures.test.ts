@@ -21,7 +21,7 @@ describe("build picture requests", () => {
   beforeEach(() => {
     post.mockReset();
     remove.mockReset();
-    localStorage.removeItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
     post.mockResolvedValue({ data: { id: "picture-1", buildId: "build-1" } });
     remove.mockResolvedValue({});
   });

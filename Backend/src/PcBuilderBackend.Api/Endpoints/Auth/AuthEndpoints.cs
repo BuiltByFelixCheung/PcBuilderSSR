@@ -32,6 +32,7 @@ public static class AuthEndpoints
 
         group.MapPost("/register", Register)
             .AllowAnonymous()
+            .RequireRateLimiting("auth-strict")
             .Produces<CurrentUserDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status500InternalServerError)
@@ -63,6 +64,7 @@ public static class AuthEndpoints
 
         group.MapPost("/logout", Logout)
             .AllowAnonymous()
+            .RequireRateLimiting("auth")
             .Accepts<RefreshTokenRequest>("application/json")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status500InternalServerError)
@@ -82,6 +84,7 @@ public static class AuthEndpoints
 
         group.MapPost("/forgot-password", ForgotPassword)
             .AllowAnonymous()
+            .RequireRateLimiting("auth-strict")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status500InternalServerError)
@@ -91,6 +94,7 @@ public static class AuthEndpoints
 
         group.MapPost("/reset-password", ResetPassword)
             .AllowAnonymous()
+            .RequireRateLimiting("auth-strict")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status500InternalServerError)
@@ -275,9 +279,6 @@ public static class AuthEndpoints
 
     private static Dictionary<string, string[]> ToMutableErrors(IReadOnlyDictionary<string, string[]> errors) =>
         errors.ToDictionary(pair => pair.Key, pair => pair.Value);
-
-    private static string? FirstNonEmpty(params string?[] values) =>
-        values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
 }
 
 public record RefreshTokenRequest(string? RefreshToken);
