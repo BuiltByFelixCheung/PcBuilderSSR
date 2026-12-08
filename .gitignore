@@ -11,6 +11,12 @@ Thumbs.db
 *.swo
 *~
 
+# SonarScanner local output. The project file stays tracked.
+.sonarqube/
+.sonarlint/
+sonar-*.*
+!sonar-project.properties
+
 # .NET build output and test artifacts
 **/bin/
 **/obj/
