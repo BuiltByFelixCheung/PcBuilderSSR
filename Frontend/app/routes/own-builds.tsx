@@ -1,4 +1,4 @@
-import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { data, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { SsrDataProvider } from "@/query/route-data";
 import { ManageBuildsPage } from "@/pages/build/ManageBuildsPage";
 import { catalogPagingFromSearch } from "@/api/catalog/params/list-search";
@@ -13,12 +13,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     path: "/builds/me",
     next: "/builds/me",
   });
+  const headers = new Headers(session.init?.headers);
   const initialData = await serverGet<PagedResult<PcBuildListItem>>(
     request,
     "/builds/me",
     catalogPagingFromSearch(new URL(request.url).searchParams),
+    headers,
   );
-  return { ...session, initialData };
+  return data({ ...session.data, initialData }, { headers });
 }
 
 export const meta = metaFromLoader;

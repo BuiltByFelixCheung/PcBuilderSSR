@@ -17,6 +17,12 @@ public class TokenService(
     JwtOptions jwtOptions,
     ILogger<TokenService> logger) : ITokenService
 {
+    /// <summary>
+    /// A catalog navigation can present a refresh token that SSR just rotated.
+    /// That is concurrent use of one login, not a stolen token. Within this window
+    /// the previous token mints a new pair and the rest of the family stays valid.
+    /// </summary>
+    private static readonly TimeSpan ConcurrentReuseGrace = TimeSpan.FromSeconds(60);
     public async Task<AuthTokensDto> IssueTokenPairAsync(CurrentUserDto user, CancellationToken cancellationToken)
     {
         var refreshToken = await CreateRefreshTokenAsync(user.Id, cancellationToken);
@@ -38,6 +44,13 @@ public class TokenService(
 
         if (existing.RevokedAtUtc is not null)
         {
+            var concurrent = await IssueAfterRecentRotationAsync(existing, cancellationToken);
+            if (concurrent is not null)
+            {
+                IdentityLog.RefreshTokenConcurrentReuse(logger, existing.UserId);
+                return concurrent;
+            }
+
             IdentityLog.RefreshTokenReuse(logger, existing.UserId);
             await RevokeFamilyAsync(existing.UserId, cancellationToken);
             return null;
@@ -103,6 +116,48 @@ public class TokenService(
             token.RevokedAtUtc = now;
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The presented token was already replaced. If that replacement is still active
+    /// and was created inside <see cref="ConcurrentReuseGrace"/>, issue another token
+    /// and leave the replacement in place so the response that already set it keeps working.
+    /// </summary>
+    private async Task<AuthTokensDto?> IssueAfterRecentRotationAsync(
+        RefreshToken existing,
+        CancellationToken cancellationToken)
+    {
+        if (existing.ReplacedByTokenId is null)
+            return null;
+
+        var replacement = await db.RefreshTokens
+            .SingleOrDefaultAsync(token => token.Id == existing.ReplacedByTokenId, cancellationToken);
+
+        if (replacement is null
+            || replacement.RevokedAtUtc is not null
+            || replacement.CreatedAtUtc < DateTime.UtcNow.Subtract(ConcurrentReuseGrace))
+            return null;
+
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Id == existing.UserId, cancellationToken);
+        if (user is null)
+            return null;
+
+        var userDto = await MapUserAsync(user, cancellationToken);
+        var raw = CreateRawRefreshToken();
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            UserId = existing.UserId,
+            TokenHash = Hash(raw),
+            CreatedAtUtc = DateTime.UtcNow,
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(jwtOptions.RefreshTokenDays)
+        });
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new AuthTokensDto(
+            CreateAccessToken(userDto),
+            raw,
+            jwtOptions.AccessTokenMinutes * 60,
+            userDto);
     }
 
     private async Task<string> CreateRefreshTokenAsync(Guid userId, CancellationToken cancellationToken)

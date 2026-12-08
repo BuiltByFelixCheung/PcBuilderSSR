@@ -17,7 +17,13 @@ let bridge: AuthBridge = {
 };
 
 let refreshPromise: Promise<Session | null> | null = null;
+let sessionVersion = 0;
 const retriedRequests = new WeakSet<InternalAxiosRequestConfig>();
+
+/** A login landed after an older refresh started. That refresh must not sign it out. */
+export function retainSession(): void {
+  sessionVersion += 1;
+}
 
 export function bindAuthBridge(next: AuthBridge) {
   bridge = next;
@@ -72,6 +78,7 @@ api.interceptors.response.use(
 
 export async function refreshSession(): Promise<Session | null> {
   refreshPromise ??= (async () => {
+    const version = sessionVersion;
     try {
       const { data, status } = await axios.post<Session>(
         "/api/auth/refresh",
@@ -84,7 +91,7 @@ export async function refreshSession(): Promise<Session | null> {
       bridge.applySession(data);
       return data;
     } catch {
-      bridge.clearSession();
+      if (version === sessionVersion) bridge.clearSession();
       return null;
     }
   })().finally(() => {
