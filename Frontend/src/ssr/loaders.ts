@@ -136,9 +136,10 @@ export async function loadSavedBuild(request: Request, id: string) {
 }
 
 export async function loadBuilderPage(request: Request, path: string) {
-  const session = await getServerSession(request);
+  const headers = new Headers();
+  const session = await getServerSession(request, headers);
   if (session && !session.user.roles.includes("Member")) {
-    throw redirect("/");
+    throw redirect("/", { headers });
   }
   return { meta: privateMeta(request, path), user: session?.user };
 }
@@ -153,13 +154,17 @@ export async function loadPrivatePage(
     next?: string;
   },
 ): Promise<{ user?: CurrentUser; meta: SsrPageMeta }> {
-  const session = await getServerSession(request);
+  const headers = new Headers();
+  const session = await getServerSession(request, headers);
   if (options.guest) {
     if (session) {
-      throw redirect(options.next ?? "/");
+      throw redirect(options.next ?? "/", { headers });
     }
   } else if (!session) {
-    throw redirect(`/login?next=${encodeURIComponent(options.next ?? new URL(request.url).pathname)}`);
+    throw redirect(
+      `/login?next=${encodeURIComponent(options.next ?? new URL(request.url).pathname)}`,
+      { headers },
+    );
   } else if (options.role && !session.user.roles.includes(options.role)) {
     throw new Response("Forbidden", { status: 403 });
   } else if (options.member && !session.user.roles.includes("Member")) {
