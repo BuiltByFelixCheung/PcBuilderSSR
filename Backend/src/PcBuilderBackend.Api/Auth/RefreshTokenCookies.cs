@@ -40,7 +40,7 @@ internal static class RefreshTokenCookies
     {
         HttpOnly = true,
         Secure = true,
-        SameSite = SameSiteMode.Lax,
+        SameSite = SameSiteMode.Strict,
         Path = path,
         Expires = DateTimeOffset.UtcNow.AddDays(jwt.RefreshTokenDays)
     };
@@ -51,7 +51,7 @@ internal static class RefreshTokenCookies
     private static CookieOptions CreateClearTextPreviewOptions(JwtOptions jwt, string path) => new() // NOSONAR S2092
     {
         HttpOnly = true,
-        SameSite = SameSiteMode.Lax,
+        SameSite = SameSiteMode.Strict,
         Path = path,
         Expires = DateTimeOffset.UtcNow.AddDays(jwt.RefreshTokenDays)
     };

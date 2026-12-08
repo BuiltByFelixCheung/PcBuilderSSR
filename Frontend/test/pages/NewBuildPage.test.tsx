@@ -113,7 +113,7 @@ describe("BuilderPage", () => {
     updatePcBuild.mockReset();
     listBuildPictures.mockReset();
     listBuildPictures.mockResolvedValue([]);
-    localStorage.removeItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
     checkPcBuildCompatibility.mockResolvedValue({
       status: "Compatible",
       issues: [],
@@ -527,7 +527,7 @@ describe("BuilderPage", () => {
     expect(
       screen.queryByRole("link", { name: "Edit this build" }),
     ).not.toBeInTheDocument();
-    expect(localStorage.getItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY)).toContain(
+    expect(sessionStorage.getItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY)).toContain(
       "guest-token",
     );
   });

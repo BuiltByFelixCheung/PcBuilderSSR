@@ -30,7 +30,7 @@ export function hasBuildPictureEditToken(
 
 export function forgetBuildPictureEditTokens(): void {
   try {
-    localStorage.removeItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
   } catch {
     /* localStorage can throw in private mode */
   }
@@ -38,7 +38,7 @@ export function forgetBuildPictureEditTokens(): void {
 
 function readTokens(): TokenMap {
   try {
-    const raw = localStorage.getItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
+    const raw = sessionStorage.getItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY);
     if (!raw) {
       return {};
     }
@@ -59,7 +59,7 @@ function readTokens(): TokenMap {
 
 function writeTokens(tokens: TokenMap): void {
   try {
-    localStorage.setItem(
+    sessionStorage.setItem(
       BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY,
       JSON.stringify(tokens),
     );
