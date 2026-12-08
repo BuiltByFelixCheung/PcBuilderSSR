@@ -4,10 +4,17 @@ const COMMON: Record<string, string> = {
   "X-Frame-Options": "DENY",
 };
 
-const CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-  "img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self'; " +
-  "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+function contentSecurityPolicy(nonce: string): string {
+  return (
+    "default-src 'self'; " +
+    `script-src 'self' 'nonce-${nonce}' https://static.cloudflareinsights.com; ` +
+    "style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob: https:; " +
+    "connect-src 'self' https://cloudflareinsights.com; " +
+    "font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; " +
+    "frame-ancestors 'none'"
+  );
+}
 
 function publicHttps(request: Request): boolean {
   const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
@@ -16,7 +23,11 @@ function publicHttps(request: Request): boolean {
   return process.env.PUBLIC_APP_URL?.trim().startsWith("https://") ?? false;
 }
 
-export function applyDocumentSecurityHeaders(headers: Headers, request: Request) {
+export function applyDocumentSecurityHeaders(
+  headers: Headers,
+  request: Request,
+  nonce: string,
+) {
   for (const [key, value] of Object.entries(COMMON)) {
     if (!headers.has(key)) headers.set(key, value);
   }
@@ -32,5 +43,5 @@ export function applyDocumentSecurityHeaders(headers: Headers, request: Request)
     process.env.NODE_ENV === "production"
       ? "Content-Security-Policy"
       : "Content-Security-Policy-Report-Only";
-  if (!headers.has(cspHeader)) headers.set(cspHeader, CSP);
+  if (!headers.has(cspHeader)) headers.set(cspHeader, contentSecurityPolicy(nonce));
 }

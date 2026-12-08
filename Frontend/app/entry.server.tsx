@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { PassThrough } from "node:stream";
 import { renderToPipeableStream } from "react-dom/server";
 import { ServerRouter } from "react-router";
@@ -12,14 +13,16 @@ export default function handleRequest(
   entryContext: EntryContext,
 ): Promise<Response> {
   return new Promise((resolve, reject) => {
+    const nonce = randomBytes(16).toString("base64");
     const { pipe } = renderToPipeableStream(
-      <ServerRouter context={entryContext} url={request.url} />,
+      <ServerRouter context={entryContext} url={request.url} nonce={nonce} />,
       {
+        nonce,
         onAllReady() {
           const body = new PassThrough();
           const stream = createReadableStreamFromReadable(body);
           responseHeaders.set("Content-Type", "text/html; charset=utf-8");
-          applyDocumentSecurityHeaders(responseHeaders, request);
+          applyDocumentSecurityHeaders(responseHeaders, request, nonce);
           resolve(
             new Response(stream, {
               status: responseStatusCode,
