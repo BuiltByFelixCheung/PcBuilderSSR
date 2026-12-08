@@ -171,6 +171,33 @@ describe("AuthProvider", () => {
     expect(sessionStorage.getItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY)).toBeNull();
   });
 
+  it("does not refresh again when another catalog page loads for the same login", async () => {
+    refreshSession.mockResolvedValue(tokens);
+    const session = { user: tokens.user };
+    const { rerender } = render(
+      <AuthProvider initialSession={session}>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText("user:a@b.c")).toBeInTheDocument(),
+    );
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <AuthProvider initialSession={{ user: { ...tokens.user } }}>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText("ready:true")).toBeInTheDocument(),
+    );
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("user:a@b.c")).toBeInTheDocument();
+  });
+
   it("still clears the session if logout fails", async () => {
     logoutRequest.mockRejectedValue(new Error("offline"));
     loginRequest.mockResolvedValue(tokens);

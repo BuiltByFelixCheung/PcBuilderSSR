@@ -85,6 +85,16 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
+    // Opening another catalog section revalidates the root loader, which
+    // already rotated the refresh cookie. Refreshing again here presents the
+    // cookie that rotation just consumed and the API signs the viewer out.
+    // The access token from the first page is still valid for this user.
+    if (accessTokenRef.current && initialSession?.user) {
+      setUser(initialSession.user);
+      setIsReady(true);
+      return;
+    }
+
     let cancelled = false;
 
     void refreshSession().then((tokens) => {
