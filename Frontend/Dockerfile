@@ -15,9 +15,7 @@ RUN npm run build
 FROM ${NODE_IMAGE} AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-# react-router-serve is a devDependency, and it is the production process.
-RUN npm ci --omit=dev \
-    && npm install --no-save --no-package-lock --omit=dev @react-router/serve@7.18.7
+RUN npm ci --omit=dev
 
 FROM ${NODE_IMAGE}
 RUN apt-get update \
