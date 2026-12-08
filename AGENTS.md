@@ -114,6 +114,16 @@ Catalog list, API, and admin-write conventions: `frontend-catalog.mdc`.
 - Run the backend suite, the frontend suite, or both, depending on what changed. Fix failures before finishing. `npm run typecheck` is the typecheck.
 - After UI wiring changes, smoke list/detail/bulk with skill `verify-ui` (Composer 2.5 Fast; computer use when a browser pass is needed).
 
+## Cursor Cloud specific instructions
+
+The Cloud Agent image is `.cursor/Dockerfile` (Ubuntu 24.04, .NET SDK 11.0, Node.js 24.23.0). `.cursor/environment.json` restores the solution, restores `dotnet-ef`, and runs `npm ci` in `Frontend/` on every Build. Rerun those commands when a branch changes dependencies.
+
+Unit tests do not need PostgreSQL, Redis, or MinIO. From the repo root, run `dotnet test Backend/PcBuilderBackend.sln`. From `Frontend/`, run `npm test` and `npm run typecheck`.
+
+Do not add those services to `docker-compose.yml`. The API exits at startup unless `ConnectionStrings__DefaultConnection` and `ConnectionStrings__IdentityConnection` are set. Put connection strings and the other secrets in the Cloud Agents secrets tab, using the names in `.env.example`. Do not commit them.
+
+When those secrets are present, the API listens on http://localhost:5155 (`dotnet run --project Backend/src/PcBuilderBackend.Api --launch-profile http`) and the SSR app on http://localhost:5173 (`npm run dev` from `Frontend/`). Vite proxies `/api` to port 5155.
+
 ## Boundaries
 
 - Do not change compatibility rules in `Domain/Compatibility` or `Application/Build` without tests in `CompatibilityCheckerTests`. Use skill `compat-change` (Grok 4.7 High Fast).

@@ -1,0 +1,12 @@
+{
+  "name": "PcBuilderSSR",
+  "user": "ubuntu",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "install": "dotnet restore Backend/PcBuilderBackend.sln && dotnet tool restore --tool-manifest Backend/dotnet-tools.json && npm ci --prefix Frontend",
+  "ports": [
+    { "name": "web", "port": 5173 },
+    { "name": "api", "port": 5155 }
+  ]
+}
