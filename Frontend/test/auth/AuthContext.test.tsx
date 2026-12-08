@@ -49,6 +49,7 @@ function Probe() {
     <div>
       <p>ready:{String(auth.isReady)}</p>
       <p>user:{auth.user?.email ?? "none"}</p>
+      <p>token:{auth.accessToken ?? "none"}</p>
       <p>admin:{String(auth.isAdmin)}</p>
       <button type="button" onClick={() => void auth.login("a@b.c", "pw")}>
         login
@@ -168,7 +169,9 @@ describe("AuthProvider", () => {
       expect(screen.getByText("user:a@b.c")).toBeInTheDocument(),
     );
 
-    expect(sessionStorage.getItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY)).toBeNull();
+    expect(
+      sessionStorage.getItem(BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY),
+    ).toBeNull();
   });
 
   it("does not refresh again when another catalog page loads for the same login", async () => {
@@ -196,6 +199,73 @@ describe("AuthProvider", () => {
     );
     expect(refreshSession).toHaveBeenCalledTimes(1);
     expect(screen.getByText("user:a@b.c")).toBeInTheDocument();
+    expect(screen.getByText("token:access")).toBeInTheDocument();
+  });
+
+  it("drops the previous access token when another account loads", async () => {
+    refreshSession.mockResolvedValue(tokens);
+    const { rerender } = render(
+      <AuthProvider initialSession={{ user: tokens.user }}>
+        <Probe />
+      </AuthProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText("token:access")).toBeInTheDocument(),
+    );
+
+    let finish: (value: Session) => void = () => {};
+    const pending = new Promise<Session>((resolve) => {
+      finish = resolve;
+    });
+    refreshSession.mockReturnValue(pending);
+    const other: Session = {
+      ...tokens,
+      accessToken: "other",
+      user: { ...tokens.user, id: "2", email: "c@d.e", userName: "cam" },
+    };
+    rerender(
+      <AuthProvider initialSession={{ user: other.user }}>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText("token:none")).toBeInTheDocument(),
+    );
+    expect(screen.getByText("user:c@d.e")).toBeInTheDocument();
+    expect(refreshSession).toHaveBeenCalledTimes(2);
+
+    finish(other);
+    await waitFor(() =>
+      expect(screen.getByText("token:other")).toBeInTheDocument(),
+    );
+    expect(screen.getByText("user:c@d.e")).toBeInTheDocument();
+  });
+
+  it("clears a signed-in tab when a later loader has no session", async () => {
+    refreshSession.mockResolvedValue(tokens);
+    const { rerender } = render(
+      <AuthProvider initialSession={{ user: tokens.user }}>
+        <Probe />
+      </AuthProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText("token:access")).toBeInTheDocument(),
+    );
+
+    refreshSession.mockResolvedValue(null);
+    rerender(
+      <AuthProvider initialSession={null}>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText("ready:true")).toBeInTheDocument(),
+    );
+    expect(screen.getByText("user:none")).toBeInTheDocument();
+    expect(screen.getByText("token:none")).toBeInTheDocument();
+    expect(refreshSession).toHaveBeenCalledTimes(2);
   });
 
   it("still clears the session if logout fails", async () => {

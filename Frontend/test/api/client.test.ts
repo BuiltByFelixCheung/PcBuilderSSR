@@ -1,6 +1,11 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, bindAuthBridge, refreshSession, retainSession } from "@/api/client.ts";
+import {
+  api,
+  bindAuthBridge,
+  refreshSession,
+  retainSession,
+} from "@/api/client.ts";
 import type { Session } from "@/auth/types.ts";
 
 const tokens: Session = {
@@ -162,6 +167,23 @@ describe("api client", () => {
       throw new Error("nope");
     });
     await expect(refreshSession()).resolves.toBeNull();
+    expect(clearSession).not.toHaveBeenCalled();
+  });
+
+  it("does not apply a refresh that finishes after a newer login", async () => {
+    const applySession = vi.fn();
+    const clearSession = vi.fn();
+    bindAuthBridge({
+      getAccessToken: () => null,
+      applySession,
+      clearSession,
+    });
+    vi.spyOn(axios, "post").mockImplementation(async () => {
+      retainSession();
+      return { data: tokens, status: 200 };
+    });
+    await expect(refreshSession()).resolves.toBeNull();
+    expect(applySession).not.toHaveBeenCalled();
     expect(clearSession).not.toHaveBeenCalled();
   });
 
