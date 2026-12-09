@@ -18,13 +18,10 @@ const sessionCache = new WeakMap<Request, Promise<ServerSessionResult>>();
 // cannot dedupe the root and route loaders of a single document. Rotate a given
 // refresh token at most once while a refresh is in flight; otherwise concurrent
 // rotations look like token reuse and revoke the user's whole token family.
+// Drop the entry as soon as it settles. Replaying a finished result would skip
+// the API after a failure and copy that rotation's Set-Cookie onto later
+// responses that still present the consumed token.
 const inFlightRefreshes = new Map<string, Promise<ServerSessionResult>>();
-
-// Every catalog section loads through its own request. A CPU or motherboard
-// navigation can still be holding the cookie the chassis page just rotated.
-// Sending that cookie to the API again revokes the whole login. Keep the
-// finished rotation for the same window the API treats as concurrent use.
-const rotationMemoryMs = 60_000;
 
 /**
  * Restore the current user using only the refresh-token cookie. Any collected
@@ -41,8 +38,8 @@ export async function getServerSession(
     );
 
     result = refreshToken
-      ? inFlightRefreshes.get(refreshToken) ??
-        startRefresh(request, refreshToken)
+      ? (inFlightRefreshes.get(refreshToken) ??
+        startRefresh(request, refreshToken))
       : resolveServerSession(request);
 
     sessionCache.set(request, result);
@@ -67,10 +64,7 @@ function startRefresh(
       inFlightRefreshes.delete(refreshToken);
     }
   };
-  void result.then(
-    () => setTimeout(forget, rotationMemoryMs),
-    () => setTimeout(forget, rotationMemoryMs),
-  );
+  void result.then(forget, forget);
   return result;
 }
 
@@ -137,6 +131,7 @@ export function getServerApiHeaders(
 }
 
 function apiUrl(path: string): string {
-  const baseUrl = process.env.API_INTERNAL_URL?.trim() || "http://localhost:5155";
+  const baseUrl =
+    process.env.API_INTERNAL_URL?.trim() || "http://localhost:5155";
   return `${baseUrl.replace(/\/+$/, "")}${path}`;
 }

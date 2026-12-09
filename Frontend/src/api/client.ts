@@ -88,6 +88,11 @@ export async function refreshSession(): Promise<Session | null> {
       if (status === 204 || !data?.accessToken) {
         return null;
       }
+      // A login that arrived while this refresh was in flight owns the session.
+      // Applying this response would replace that access token and user.
+      if (version !== sessionVersion) {
+        return null;
+      }
       bridge.applySession(data);
       return data;
     } catch {
@@ -105,8 +110,7 @@ function shouldSkipRefresh(config: InternalAxiosRequestConfig): boolean {
   return anonymousAuthPath.test(requestPath(config));
 }
 
-const publicBuildRead =
-  /^\/api\/builds\/[0-9a-f-]{36}(?:\/pictures)?$/i;
+const publicBuildRead = /^\/api\/builds\/[0-9a-f-]{36}(?:\/pictures)?$/i;
 const publicPictureContent =
   /^\/api\/builds\/pictures\/[0-9a-f-]{36}\/content$/i;
 
