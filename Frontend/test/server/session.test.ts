@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getServerSession } from "../../app/server/auth";
+import { serverCatalogQuery, serverGet } from "../../app/server/api";
 
 const user = {
   id: "1",
@@ -116,5 +117,32 @@ describe("getServerSession", () => {
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(second?.accessToken).toBe("access");
+  });
+
+  it("does not refresh the session for anonymous catalog and master-data reads", async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ items: [], totalCount: 0 }), {
+          status: 200,
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const request = new Request("https://app.test/catalog/cpus", {
+      headers: { cookie: "refreshToken=token-a" },
+    });
+
+    await serverGet(request, "/master-data/manufacturer");
+    await serverCatalogQuery(
+      request,
+      "/catalog/cpu",
+      { pageIndex: 0, pageSize: 20 },
+      {},
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0]?.[0]).toContain("/api/master-data/manufacturer");
+    expect(fetchMock.mock.calls[1]?.[0]).toContain("/api/catalog/cpu");
   });
 });

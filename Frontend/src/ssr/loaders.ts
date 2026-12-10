@@ -120,30 +120,40 @@ export async function loadPublicBuilds(request: Request) {
 
 export async function loadSavedBuild(request: Request, id: string) {
   const t = i18n.getFixedT(requestLanguage(request), "common");
-  const initialData = await serverGet<PcBuildDetail>(request, `/builds/${encodeURIComponent(id)}`);
+  const headers = new Headers();
+  const initialData = await serverGet<PcBuildDetail>(
+    request,
+    `/builds/${encodeURIComponent(id)}`,
+    undefined,
+    headers,
+    true,
+  );
   const title = t("seo.titled", { name: initialData.name });
   const baseUrl = publicAppUrl(request);
 
-  return {
-    initialData,
-    meta: pageMeta(request, {
-      title,
-      description: initialData.description?.trim() || t("labels.savedBuild"),
-      path: `/builds/${id}`,
-      robots: initialData.isPublic ? "index,follow" : "noindex,nofollow",
-      jsonLd: initialData.isPublic
-        ? {
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: t("seo.homeName"), item: `${baseUrl}/` },
-              { "@type": "ListItem", position: 2, name: t("pages.browseBuilds"), item: `${baseUrl}/builds` },
-              { "@type": "ListItem", position: 3, name: initialData.name, item: `${baseUrl}/builds/${id}` },
-            ],
-          }
-        : undefined,
-    }),
-  };
+  return data(
+    {
+      initialData,
+      meta: pageMeta(request, {
+        title,
+        description: initialData.description?.trim() || t("labels.savedBuild"),
+        path: `/builds/${id}`,
+        robots: initialData.isPublic ? "index,follow" : "noindex,nofollow",
+        jsonLd: initialData.isPublic
+          ? {
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: t("seo.homeName"), item: `${baseUrl}/` },
+                { "@type": "ListItem", position: 2, name: t("pages.browseBuilds"), item: `${baseUrl}/builds` },
+                { "@type": "ListItem", position: 3, name: initialData.name, item: `${baseUrl}/builds/${id}` },
+              ],
+            }
+          : undefined,
+      }),
+    },
+    { headers },
+  );
 }
 
 export async function loadBuilderPage(request: Request, path: string) {

@@ -123,6 +123,13 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
       return;
     }
 
+    // When SSR explicitly resolved no session (guest), do not fire a second
+    // client-side /api/auth/refresh unless this tab already had an access token.
+    if (initialSession === null && accessTokenRef.current === null) {
+      setIsReady(true);
+      return;
+    }
+
     const tokenAtStart = accessTokenRef.current;
     let cancelled = false;
 
