@@ -22,8 +22,13 @@ export async function serverGet<T>(
   path: string,
   params?: ServerQueryParams,
   cookieHeaders?: Headers,
+  authenticated = false,
 ): Promise<T> {
-  return fetchServerApi<T>(request, path, { params, cookieHeaders });
+  return fetchServerApi<T>(request, path, {
+    params,
+    cookieHeaders,
+    authenticated,
+  });
 }
 
 /** Mirror the API client's QUERY collection request: paging and filter in the JSON body. */
@@ -44,6 +49,7 @@ export async function serverCatalogQuery<T>(
 
   return fetchServerApi<T>(request, path, {
     cookieHeaders,
+    authenticated: false,
     init: {
       method: "QUERY",
       headers: { "Content-Type": "application/json" },
@@ -55,6 +61,7 @@ export async function serverCatalogQuery<T>(
 type FetchServerApiOptions = {
   params?: ServerQueryParams;
   cookieHeaders?: Headers;
+  authenticated?: boolean;
   init?: {
     method: string;
     headers: Record<string, string>;
@@ -68,7 +75,9 @@ async function fetchServerApi<T>(
   options: FetchServerApiOptions,
 ): Promise<T> {
   const url = apiUrl(path, options.params);
-  const session = await getServerSession(request, options.cookieHeaders);
+  const session = options.authenticated
+    ? await getServerSession(request, options.cookieHeaders)
+    : null;
 
   let response: Response;
   try {

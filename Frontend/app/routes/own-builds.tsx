@@ -19,6 +19,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     "/builds/me",
     catalogPagingFromSearch(new URL(request.url).searchParams),
     headers,
+    true,
   );
   return data({ ...session.data, initialData }, { headers });
 }

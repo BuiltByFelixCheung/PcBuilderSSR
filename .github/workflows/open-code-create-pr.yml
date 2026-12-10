@@ -16,19 +16,24 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-      id-token: write
 
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false
+
+      - name: Configure Git User
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Create PR with OpenCode + DeepSeek V4 Pro
         uses: anomalyco/opencode/github@latest
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_EVENT_NAME: workflow_dispatch
         with:
           model: deepseek/deepseek-v4-pro
           use_github_token: true
@@ -36,8 +41,8 @@ jobs:
             The branch `${{ github.ref_name }}` was just pushed.
             Commit message: ${{ github.event.head_commit.message }}
 
-            Analyze the changes (git log and diff against main).
-            Then create a pull request targeting `main` (or `dev` if more appropriate).
+            Analyze the changes (git log and diff against main or dev).
+            Then create a pull request using `gh pr create --head "${{ github.ref_name }}"` targeting `dev` (for feature/product changes) or `main` (for housekeeping/CI/docs).
 
             Requirements:
             - Write a clear, concise PR title

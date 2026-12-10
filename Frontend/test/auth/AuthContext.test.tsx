@@ -265,7 +265,22 @@ describe("AuthProvider", () => {
     );
     expect(screen.getByText("user:none")).toBeInTheDocument();
     expect(screen.getByText("token:none")).toBeInTheDocument();
-    expect(refreshSession).toHaveBeenCalledTimes(2);
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call refreshSession on mount when SSR resolved a guest session", async () => {
+    render(
+      <AuthProvider initialSession={null}>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText("ready:true")).toBeInTheDocument(),
+    );
+    expect(screen.getByText("user:none")).toBeInTheDocument();
+    expect(screen.getByText("token:none")).toBeInTheDocument();
+    expect(refreshSession).not.toHaveBeenCalled();
   });
 
   it("still clears the session if logout fails", async () => {

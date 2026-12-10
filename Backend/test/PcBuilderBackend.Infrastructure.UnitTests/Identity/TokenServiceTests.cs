@@ -34,6 +34,29 @@ public class TokenServiceTests
     }
 
     [Fact]
+    public async Task A_recently_rotated_token_still_succeeds_even_if_its_replacement_rotated_again()
+    {
+        await using var db = CreateDb();
+        var user = await AddUserAsync(db);
+        var service = CreateService(db);
+
+        var first = await service.IssueTokenPairAsync(
+            new(user.Id, user.Email!, user.UserName!, []),
+            CancellationToken.None);
+        var second = await service.RotateAsync(first.RefreshToken, CancellationToken.None);
+        second.Should().NotBeNull();
+
+        var third = await service.RotateAsync(second!.RefreshToken, CancellationToken.None);
+        third.Should().NotBeNull();
+
+        var lateConcurrent = await service.RotateAsync(first.RefreshToken, CancellationToken.None);
+
+        lateConcurrent.Should().NotBeNull();
+        lateConcurrent!.User.Id.Should().Be(user.Id);
+        (await db.RefreshTokens.CountAsync(token => token.RevokedAtUtc == null)).Should().Be(2);
+    }
+
+    [Fact]
     public async Task Reuse_after_the_grace_window_revokes_the_family()
     {
         await using var db = CreateDb();
@@ -46,8 +69,8 @@ public class TokenServiceTests
         var rotated = await service.RotateAsync(issued.RefreshToken, CancellationToken.None);
         rotated.Should().NotBeNull();
 
-        var replacement = await db.RefreshTokens.SingleAsync(token => token.RevokedAtUtc == null);
-        replacement.CreatedAtUtc = DateTime.UtcNow.AddMinutes(-2);
+        var original = await db.RefreshTokens.SingleAsync(token => token.RevokedAtUtc != null);
+        original.RevokedAtUtc = DateTime.UtcNow.AddMinutes(-2);
         await db.SaveChangesAsync();
 
         var reused = await service.RotateAsync(issued.RefreshToken, CancellationToken.None);

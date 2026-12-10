@@ -119,23 +119,30 @@ public class TokenService(
     }
 
     /// <summary>
-    /// The presented token was already replaced. If that replacement is still active
-    /// and was created inside <see cref="ConcurrentReuseGrace"/>, issue another token
-    /// and leave the replacement in place so the response that already set it keeps working.
+    /// The presented token was already replaced. If it was revoked inside
+    /// <see cref="ConcurrentReuseGrace"/> and the user still has an active refresh
+    /// token in the family (meaning the session was not logged out or revoked),
+    /// issue another token and leave the active token(s) in place so concurrent
+    /// requests keep working.
     /// </summary>
     private async Task<AuthTokensDto?> IssueAfterRecentRotationAsync(
         RefreshToken existing,
         CancellationToken cancellationToken)
     {
-        if (existing.ReplacedByTokenId is null)
+        if (existing.ReplacedByTokenId is null
+            || existing.RevokedAtUtc is null
+            || existing.RevokedAtUtc < DateTime.UtcNow.Subtract(ConcurrentReuseGrace))
             return null;
 
-        var replacement = await db.RefreshTokens
-            .SingleOrDefaultAsync(token => token.Id == existing.ReplacedByTokenId, cancellationToken);
+        var now = DateTime.UtcNow;
+        var hasActiveReplacement = await db.RefreshTokens
+            .AnyAsync(
+                token => token.UserId == existing.UserId
+                    && token.RevokedAtUtc == null
+                    && token.ExpiresAtUtc > now,
+                cancellationToken);
 
-        if (replacement is null
-            || replacement.RevokedAtUtc is not null
-            || replacement.CreatedAtUtc < DateTime.UtcNow.Subtract(ConcurrentReuseGrace))
+        if (!hasActiveReplacement)
             return null;
 
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == existing.UserId, cancellationToken);
@@ -148,8 +155,8 @@ public class TokenService(
         {
             UserId = existing.UserId,
             TokenHash = Hash(raw),
-            CreatedAtUtc = DateTime.UtcNow,
-            ExpiresAtUtc = DateTime.UtcNow.AddDays(jwtOptions.RefreshTokenDays)
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now.AddDays(jwtOptions.RefreshTokenDays)
         });
         await db.SaveChangesAsync(cancellationToken);
 

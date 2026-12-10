@@ -71,6 +71,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   );
 }
 
+export function shouldRevalidate() {
+  return false;
+}
+
 export function headers({ loaderHeaders }: Parameters<HeadersFunction>[0]) {
   return loaderHeaders;
 }
