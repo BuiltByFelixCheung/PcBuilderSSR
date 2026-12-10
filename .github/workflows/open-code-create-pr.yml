@@ -1,0 +1,47 @@
+name: OpenCode Create PR
+
+on:
+  push:
+    branches-ignore:
+      - main
+      - dev
+
+jobs:
+  create-pr:
+    runs-on: ubuntu-latest
+    # Only run if the commit message contains the annotation
+    if: contains(github.event.head_commit.message, '[PR-Ready]')
+
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Create PR with OpenCode + DeepSeek V4 Pro
+        uses: anomalyco/opencode/github@latest
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: deepseek/deepseek-v4-pro
+          use_github_token: true
+          prompt: |
+            The branch `${{ github.ref_name }}` was just pushed.
+            Commit message: ${{ github.event.head_commit.message }}
+
+            Analyze the changes (git log and diff against main).
+            Then create a pull request targeting `main` (or `dev` if more appropriate).
+
+            Requirements:
+            - Write a clear, concise PR title
+            - Write a good PR description summarizing the changes and why
+            - Include the relevant commit messages
+            - Do not force-push or rewrite history
+            - Open the PR and stop

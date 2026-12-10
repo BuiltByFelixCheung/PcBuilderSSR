@@ -1,0 +1,49 @@
+name: Dokploy Deploy on PR
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
+      - dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get PR branch
+        id: branch
+        run: echo "name=${{ github.head_ref }}" >> $GITHUB_OUTPUT
+
+      - name: Update Compose branch in Dokploy
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          curl -fsS -X POST "${DOKPLOY_URL}/api/compose.update" \
+            -H "Content-Type: application/json" \
+            -H "x-api-key: ${DOKPLOY_API_KEY}" \
+            -d "{
+              \"composeId\": \"${COMPOSE_ID}\",
+              \"branch\": \"${BRANCH}\"
+            }"
+
+      - name: Trigger Compose deploy
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          curl -fsS -X POST "${DOKPLOY_URL}/api/compose.deploy" \
+            -H "Content-Type: application/json" \
+            -H "x-api-key: ${DOKPLOY_API_KEY}" \
+            -d "{
+              \"composeId\": \"${COMPOSE_ID}\",
+              \"title\": \"Deploy PR #${PR_NUMBER} (${BRANCH})\",
+              \"description\": \"Triggered by PR ${PR_NUMBER}\"
+            }"
