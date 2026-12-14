@@ -18,8 +18,14 @@ services:
       ASPNETCORE_URLS: http://+:8080
       App__PublicBaseUrl: ${PUBLIC_APP_URL:-http://localhost:8080}
     networks:
-      - default
-      - pcbuilder
+      # `api` is reachable as `api-internal` on this stack's own default
+      # network only. The bare `api` name collides on the shared
+      # dokploy-network (prod/staging/preview all publish an `api` service),
+      # which made the proxy intermittently forward /api to the wrong stack.
+      default:
+        aliases:
+          - api-internal
+      pcbuilder: {}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/catalog/chassis?pageSize=1"]
       interval: 15s
@@ -36,7 +42,7 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 3000
-      API_INTERNAL_URL: http://api:8080
+      API_INTERNAL_URL: http://api-internal:8080
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:8080}
     depends_on:
       api:
