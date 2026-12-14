@@ -5,11 +5,27 @@ alwaysApply: true
 
 # Models
 
-Pick the model by work shape. Learned from Module 1 A/B runs on PcBuilder (i18n chore scan vs bulk-edit integrity design): Auto paid a routing tax on known mechanical work; Grok caught domain mistakes Composer missed; Composer Fast alone looked done on design with real tradeoffs but got the domain wrong.
+Providers connected via OpenRouter: Google Vertex AI (Gemini) and DeepSeek. Based in Hong Kong.
+
+**Data-residency rule (binding):** the codebase and any proprietary data stay on Google Vertex (Gemini). DeepSeek is used only for non-sensitive, off-repo reasoning — never send proprietary code or data to DeepSeek (mainland-China processing).
 
 | Work shape | Model | Notes |
 | --- | --- | --- |
-| Chores / known-pattern mechanical work (i18n key parity, docs typos, test renames, dead imports) | Composer 2.5 Fast | Auto spent ~5m8s routing a Composer Fast subagent; Composer Fast alone ~1m22s on the same i18n scan. |
-| Ambiguous product/domain design (bulk-edit danger cases, UX tradeoffs, compatibility copy) | Grok 4.7 High Fast | Same prompt vs Composer: Grok corrected Restrict FK semantics, motherboard socket vs brand scoping, GPU `manufacturerId` = chip vendor, and FK→500 false “API down” messaging; Composer over-generalized CPU manufacturer scoping. |
-| Shape of the work unknown | Auto | Accept the routing tax; do not use Auto for chores you already know are mechanical. |
-| Contrast / avoid | — | Do not use Grok for chores (over-builds). Do not use Composer Fast alone for integrity/design with real tradeoffs (looks done, wrong domain). Out of picker scope: no Composer standard, no Grok low/medium/xhigh, no Max Mode — spend control is task size + context. |
+| Chores / known-pattern mechanical work (i18n key parity, docs typos, test renames, dead imports) | Gemini 3.8 Flash (`google/gemini-3.8-flash`) | Fast, cheap, reliable on known patterns; no reasoning needed, and it won't over-build. |
+| Ambiguous product/domain design (bulk-edit danger cases, FK semantics, compatibility copy) | Gemini Pro tier (strongest available on Vertex; else Gemini 3.8 Flash with thinking on) | This is the "caught what the fast model missed" role. Do not use DeepSeek here (proprietary). |
+| Code review | Gemini 3.8 Flash (Pro tier for high-risk diffs) | Sensitive → Vertex. |
+| Exploration / scoping (read-only, large context, multimodal) | Gemini 3.8 Flash | 1M context, fast. |
+| General reasoning / brainstorming (non-sensitive, off-repo) | DeepSeek V4 Pro (`deepseek/deepseek-v4-pro`, thinking on) | Strongest reasoning per dollar; throwaway tasks only. |
+| Research / web synthesis | Gemini 3.8 Flash (long context) or DeepSeek V4 Pro | Pick by sensitivity of the source material. |
+| Shape of the work unknown | Gemini 3.8 Flash to scope → escalate to Pro tier (sensitive) or DeepSeek V4 Pro (non-sensitive) | Keep the routing pass cheap. |
+
+## Retired model IDs — do not use
+
+- DeepSeek `deepseek-chat` / `deepseek-reasoner` (retired Jul 24 2026). Current IDs: `deepseek-v4-pro`, `deepseek-flash`.
+- Gemini 2.5, 3.6 Flash, 3.7 Flash (retired or retiring). Current stable Flash: `gemini-3.8-flash`.
+
+## Contrast / avoid
+
+- Do not use a reasoning model for mechanical chores (wastes tokens).
+- Do not use Gemini Flash alone for integrity/design with real tradeoffs (looks done, wrong domain) — escalate to the Pro tier.
+- Do not send proprietary code or data to DeepSeek.
