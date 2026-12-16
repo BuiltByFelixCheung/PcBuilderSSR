@@ -1,16 +1,16 @@
 name: OpenCode Create PR
 
 on:
-  push:
-    branches-ignore:
-      - main
-      - dev
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to open the PR from"
+        required: true
+        type: string
 
 jobs:
   create-pr:
     runs-on: ubuntu-latest
-    # Only run if the commit message contains the annotation
-    if: contains(github.event.head_commit.message, '[PR-Ready]')
 
     permissions:
       contents: write
@@ -21,6 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event.inputs.branch }}
 
       - name: Configure Git User
         run: |
@@ -33,16 +34,14 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_EVENT_NAME: workflow_dispatch
         with:
           model: deepseek/deepseek-v4-pro
           use_github_token: true
           prompt: |
-            The branch `${{ github.ref_name }}` was just pushed.
-            Commit message: ${{ github.event.head_commit.message }}
+            The branch `${{ github.event.inputs.branch }}` is ready for review.
 
             Analyze the changes (git log and diff against main or dev).
-            Then create a pull request using `gh pr create --head "${{ github.ref_name }}"` targeting `dev` (for feature/product changes) or `main` (for housekeeping/CI/docs).
+            Then create a pull request using `gh pr create --head "${{ github.event.inputs.branch }}"` targeting `dev` (for feature/product changes) or `main` (for housekeeping/CI/docs).
 
             Requirements:
             - Write a clear, concise PR title
