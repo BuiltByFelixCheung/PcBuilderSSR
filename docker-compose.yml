@@ -1,6 +1,10 @@
-# API, React Router SSR frontend, and the reverse proxy that publishes them
-# as one site. PostgreSQL, Redis, and MinIO are not defined here: this stack
-# joins the existing PcBuilder Docker network and uses those services.
+# API and React Router SSR frontend, published by Traefik as one site.
+# PostgreSQL, Redis, and MinIO are not defined here: this stack joins the
+# existing PcBuilder Docker network and uses those services.
+#
+# Traefik (Dokploy) routes by Host. Each environment sets APP_DOMAIN (the
+# public host) and ROUTER_PREFIX (a short unique router-name prefix), so the
+# same file serves dev / preview / prod without published host ports.
 
 name: pcbuilder-ssr
 
@@ -26,6 +30,33 @@ services:
         aliases:
           - api-internal
       pcbuilder: {}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${PCBUILDER_NETWORK:-dokploy-network}"
+
+      # /api/* -> api:8080. The `web` entrypoint router just redirects to HTTPS.
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api.rule=Host(`${APP_DOMAIN:-localhost}`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api.entrypoints=web"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api.service=${ROUTER_PREFIX:-app}-api"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api.middlewares=redirect-to-https@file"
+
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.rule=Host(`${APP_DOMAIN:-localhost}`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.entrypoints=websecure"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.tls=true"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.service=${ROUTER_PREFIX:-app}-api"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.middlewares=${ROUTER_PREFIX:-app}-body-limit@docker"
+
+      - "traefik.http.services.${ROUTER_PREFIX:-app}-api.loadbalancer.server.port=8080"
+      # Replicates nginx `proxy_read_timeout 60s` via the `pcbuilder` servers
+      # transport (defined in Traefik's dynamic config, see SELF_HOSTING.md).
+      - "traefik.http.services.${ROUTER_PREFIX:-app}-api.loadbalancer.serversTransport=pcbuilder@file"
+
+      # Replicates nginx `client_max_body_size 64m` (64 MiB). Defined once here
+      # and reused by the web router below. Response buffering is left off so
+      # SSR output streams through untouched.
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-app}-body-limit.buffering.maxRequestBodyBytes=67108864"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-app}-body-limit.buffering.disableResponseBuffer=true"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/catalog/chassis?pageSize=1"]
       interval: 15s
@@ -47,6 +78,28 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    networks:
+      - default
+      - pcbuilder
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${PCBUILDER_NETWORK:-dokploy-network}"
+
+      # Everything else -> web:3000 (catch-all). HTTP entrypoint redirects to HTTPS.
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web.rule=Host(`${APP_DOMAIN:-localhost}`)"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web.entrypoints=web"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web.service=${ROUTER_PREFIX:-app}-web"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web.middlewares=redirect-to-https@file"
+
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.rule=Host(`${APP_DOMAIN:-localhost}`)"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.entrypoints=websecure"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.tls=true"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.service=${ROUTER_PREFIX:-app}-web"
+      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.middlewares=${ROUTER_PREFIX:-app}-body-limit@docker"
+
+      - "traefik.http.services.${ROUTER_PREFIX:-app}-web.loadbalancer.server.port=3000"
+      - "traefik.http.services.${ROUTER_PREFIX:-app}-web.loadbalancer.serversTransport=pcbuilder@file"
     healthcheck:
       test:
         [
@@ -59,27 +112,6 @@ services:
       timeout: 10s
       retries: 5
       start_period: 20s
-
-  proxy:
-    build:
-      context: ./deploy/nginx
-    restart: unless-stopped
-    ports:
-      - "${HTTP_PORT:-8080}:8080"
-    networks:
-      - default
-      - pcbuilder
-    depends_on:
-      api:
-        condition: service_healthy
-      web:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
-      interval: 15s
-      timeout: 10s
-      retries: 5
-      start_period: 10s
 
 networks:
   pcbuilder:
