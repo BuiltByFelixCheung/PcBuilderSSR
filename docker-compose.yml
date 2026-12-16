@@ -45,15 +45,8 @@ services:
       - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.tls=true"
       - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.tls.certresolver=letsencrypt"
       - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.service=${ROUTER_PREFIX:-app}-api"
-      - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.middlewares=${ROUTER_PREFIX:-app}-body-limit@docker"
 
       - "traefik.http.services.${ROUTER_PREFIX:-app}-api.loadbalancer.server.port=8080"
-
-      # Replicates nginx `client_max_body_size 64m` (64 MiB). Defined once here
-      # and reused by the web router below. Response buffering is left off so
-      # SSR output streams through untouched.
-      - "traefik.http.middlewares.${ROUTER_PREFIX:-app}-body-limit.buffering.maxRequestBodyBytes=67108864"
-      - "traefik.http.middlewares.${ROUTER_PREFIX:-app}-body-limit.buffering.disableResponseBuffer=true"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/catalog/chassis?pageSize=1"]
       interval: 15s
@@ -93,7 +86,6 @@ services:
       - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.tls=true"
       - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.tls.certresolver=letsencrypt"
       - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.service=${ROUTER_PREFIX:-app}-web"
-      - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.middlewares=${ROUTER_PREFIX:-app}-body-limit@docker"
 
       - "traefik.http.services.${ROUTER_PREFIX:-app}-web.loadbalancer.server.port=3000"
     healthcheck:
