@@ -48,9 +48,6 @@ services:
       - "traefik.http.routers.${ROUTER_PREFIX:-app}-api-secure.middlewares=${ROUTER_PREFIX:-app}-body-limit@docker"
 
       - "traefik.http.services.${ROUTER_PREFIX:-app}-api.loadbalancer.server.port=8080"
-      # Replicates nginx `proxy_read_timeout 60s` via the `pcbuilder` servers
-      # transport (defined in Traefik's dynamic config, see SELF_HOSTING.md).
-      - "traefik.http.services.${ROUTER_PREFIX:-app}-api.loadbalancer.serversTransport=pcbuilder@file"
 
       # Replicates nginx `client_max_body_size 64m` (64 MiB). Defined once here
       # and reused by the web router below. Response buffering is left off so
@@ -99,7 +96,6 @@ services:
       - "traefik.http.routers.${ROUTER_PREFIX:-app}-web-secure.middlewares=${ROUTER_PREFIX:-app}-body-limit@docker"
 
       - "traefik.http.services.${ROUTER_PREFIX:-app}-web.loadbalancer.server.port=3000"
-      - "traefik.http.services.${ROUTER_PREFIX:-app}-web.loadbalancer.serversTransport=pcbuilder@file"
     healthcheck:
       test:
         [
