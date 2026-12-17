@@ -200,3 +200,17 @@ function publicAppUrl(request: Request, path = "/"): string {
   const origin = configured || new URL(request.url).origin;
   return `${origin.replace(/\/$/, "")}${path}`;
 }
+
+export function loadNotFound(request: Request) {
+  return data(
+    {
+      meta: pageMeta(request, {
+        title: "Not found | PC Builder",
+        description: "The requested page could not be found.",
+        path: new URL(request.url).pathname,
+        robots: "noindex,nofollow",
+      }),
+    },
+    { status: 404 },
+  );
+}

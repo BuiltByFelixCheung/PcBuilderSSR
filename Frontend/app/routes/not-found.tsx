@@ -1,18 +1,12 @@
 import { Link } from "react-router";
 import { PageStatus } from "@/components/PageStatus";
 import { ui } from "@/i18n/translate-enum";
-import { metaFromLoader, pageMeta } from "@/seo/router-meta";
+import { metaFromLoader } from "@/seo/router-meta";
+import { loadNotFound } from "@/ssr/loaders";
 import type { LoaderFunctionArgs } from "react-router";
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  return {
-    meta: pageMeta(request, {
-      title: "Not found | PC Builder",
-      description: "The requested page could not be found.",
-      path: new URL(request.url).pathname,
-      robots: "noindex,nofollow",
-    }),
-  };
+  return loadNotFound(request);
 }
 
 export const meta = metaFromLoader;
