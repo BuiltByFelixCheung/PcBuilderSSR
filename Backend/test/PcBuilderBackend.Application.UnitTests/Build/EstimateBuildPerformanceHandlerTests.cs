@@ -130,6 +130,28 @@ public class EstimateBuildPerformanceHandlerTests
     }
 
     [Fact]
+    public async Task Excessive_storage_quantity_throws()
+    {
+        var drive = CreateDrive("D1", 1000);
+        var catalog = Substitute.For<ICatalogRepository>();
+        catalog.GetStorageDevicesByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>())
+            .Returns(new List<StorageDrive> { drive });
+
+        var handler = new EstimateBuildPerformanceHandler(
+            catalog,
+            Substitute.For<IBuildPerformancePromptBuilder>(),
+            Substitute.For<IBuildPerformanceEstimator>(),
+            new RecordingCacheService());
+
+        var query = new EstimateBuildPerformanceQuery(null, null, null,
+            [new PcBuildPartDto(PcBuildPartType.StorageDrive, drive.Id, 65)]);
+
+        var act = () => handler.Handle(query, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
     public async Task Unknown_part_id_throws()
     {
         var catalog = Substitute.For<ICatalogRepository>();

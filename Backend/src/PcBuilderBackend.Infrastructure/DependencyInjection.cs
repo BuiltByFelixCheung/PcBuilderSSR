@@ -189,7 +189,13 @@ public static class DependencyInjection
     private static void AddOpenRouter(IServiceCollection services, IConfiguration configuration)
     {
         var openRouter = configuration.GetSection(OpenRouterOptions.SectionName).Get<OpenRouterOptions>()
-            ?? throw new InvalidOperationException("OpenRouter configuration section is missing.");
+            ?? new OpenRouterOptions();
+
+        // Optional feature: skip registration when the AI provider is not configured so
+        // the rest of the app still starts (the endpoint mapper omits /performance too).
+        if (string.IsNullOrWhiteSpace(openRouter.ApiKey) || string.IsNullOrWhiteSpace(openRouter.Model))
+            return;
+
         openRouter.Validate();
 
         services.AddSingleton(openRouter);

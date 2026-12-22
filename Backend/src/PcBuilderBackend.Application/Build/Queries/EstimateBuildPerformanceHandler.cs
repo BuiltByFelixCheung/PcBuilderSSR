@@ -12,22 +12,26 @@ public class EstimateBuildPerformanceHandler(
     IBuildPerformanceEstimator estimator,
     ICacheService cache) : IRequestHandler<EstimateBuildPerformanceQuery, BuildPerformanceEstimateDto>
 {
+    private const int MaxStorageQuantity = 64;
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(24);
 
-    // In-process per-key gate so concurrent cache misses for the same build compute
-    // the paid estimate exactly once (avoids a cache-stampede on the upstream API).
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new();
+    // Reference-counted per-key gate so concurrent cache misses for the same build
+    // compute the paid estimate exactly once, while entries are reclaimed after use.
+    private static readonly ConcurrentDictionary<string, Gate> Gates = new();
 
     public async Task<BuildPerformanceEstimateDto> Handle(
         EstimateBuildPerformanceQuery query,
         CancellationToken cancellationToken)
     {
         var key = BuildCacheKey(query);
-        var gate = Gates.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
+        var gate = AcquireGate(key);
+        var acquired = false;
 
-        await gate.WaitAsync(cancellationToken);
         try
         {
+            await gate.Semaphore.WaitAsync(cancellationToken);
+            acquired = true;
+
             return await cache.GetOrSetAsync(
                 key,
                 token => ComputeAsync(query, token),
@@ -36,7 +40,10 @@ public class EstimateBuildPerformanceHandler(
         }
         finally
         {
-            gate.Release();
+            if (acquired)
+                gate.Semaphore.Release();
+
+            ReleaseGate(key, gate);
         }
     }
 
@@ -65,7 +72,7 @@ public class EstimateBuildPerformanceHandler(
         return await estimator.EstimateAsync(system, user, cancellationToken);
     }
 
-    private async Task<List<StorageDrive>> LoadDrivesAsync(List<PcBuildPartDto>? rows)
+    private async Task<List<(StorageDrive Drive, int Quantity)>> LoadDrivesAsync(List<PcBuildPartDto>? rows)
     {
         if (rows is null || rows.Count == 0)
             return [];
@@ -73,18 +80,18 @@ public class EstimateBuildPerformanceHandler(
         var ids = rows.Select(row => row.PartId).Distinct().ToList();
         var byId = (await catalog.GetStorageDevicesByIdsAsync(ids)).ToDictionary(drive => drive.Id);
 
-        var drives = new List<StorageDrive>();
+        var drives = new List<(StorageDrive Drive, int Quantity)>();
         foreach (var row in rows)
         {
             if (!byId.TryGetValue(row.PartId, out var drive))
                 throw new ArgumentException($"Part {row.PartId} was not found.");
 
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(row.Quantity);
-            if (row.Quantity > 64)
-                throw new ArgumentOutOfRangeException(nameof(row), "Quantity exceeds the supported maximum.");
+            if (row.Quantity > MaxStorageQuantity)
+                throw new ArgumentOutOfRangeException(
+                    nameof(row), $"Storage quantity exceeds the supported maximum of {MaxStorageQuantity}.");
 
-            for (var i = 0; i < row.Quantity; i++)
-                drives.Add(drive);
+            drives.Add((drive, row.Quantity));
         }
 
         return drives;
@@ -109,9 +116,32 @@ public class EstimateBuildPerformanceHandler(
         ? "None (integrated graphics)"
         : $"{gpu.Name} ({gpu.VideoMemoryGb} GB VRAM)";
 
-    private static string DescribeStorage(IReadOnlyList<StorageDrive> drives) => drives.Count == 0
-        ? "None"
-        : string.Join(", ", drives
-            .GroupBy(drive => drive.Id)
-            .Select(group => $"{group.Count()}x {group.First().Name} ({group.First().CapacityGb} GB)"));
+    private static string DescribeStorage(IReadOnlyList<(StorageDrive Drive, int Quantity)> drives) =>
+        drives.Count == 0
+            ? "None"
+            : string.Join(", ", drives
+                .GroupBy(item => item.Drive.Id)
+                .Select(group => $"{group.Sum(item => item.Quantity)}x {group.First().Drive.Name} ({group.First().Drive.CapacityGb} GB)"));
+
+    private static Gate AcquireGate(string key) =>
+        Gates.AddOrUpdate(
+            key,
+            static _ => new Gate { Semaphore = new SemaphoreSlim(1, 1), Users = 1 },
+            static (_, existing) =>
+            {
+                Interlocked.Increment(ref existing.Users);
+                return existing;
+            });
+
+    private static void ReleaseGate(string key, Gate gate)
+    {
+        if (Interlocked.Decrement(ref gate.Users) == 0)
+            Gates.TryRemove(new KeyValuePair<string, Gate>(key, gate));
+    }
+
+    private sealed class Gate
+    {
+        public required SemaphoreSlim Semaphore { get; init; }
+        public int Users;
+    }
 }
