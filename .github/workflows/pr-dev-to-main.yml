@@ -85,7 +85,7 @@ jobs:
             - Do NOT include any other text, explanations, or code fences" \
             > /tmp/pr-output.txt 2>&1
         env:
-          DEEPSEEK_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
 
       - name: Parse title and body
         if: steps.check.outputs.commit_count != '0'
