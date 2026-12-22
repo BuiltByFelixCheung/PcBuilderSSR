@@ -69,7 +69,7 @@ public class EstimateBuildPerformanceHandlerTests
         estimator.EstimateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(estimate);
 
         var handler = new EstimateBuildPerformanceHandler(catalog, promptBuilder, estimator, new RecordingCacheService());
-        var query = new EstimateBuildPerformanceQuery(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), []);
+        var query = new EstimateBuildPerformanceQuery(null, null, null, []);
 
         var first = await handler.Handle(query, CancellationToken.None);
         var second = await handler.Handle(query, CancellationToken.None);
@@ -81,29 +81,98 @@ public class EstimateBuildPerformanceHandlerTests
     [Fact]
     public async Task Storage_order_does_not_affect_cache_key()
     {
+        var drive1 = CreateDrive("D1", 1000);
+        var drive2 = CreateDrive("D2", 2000);
         var catalog = Substitute.For<ICatalogRepository>();
-        catalog.GetStorageDevicesByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>()).Returns(new List<StorageDrive>());
+        catalog.GetStorageDevicesByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>())
+            .Returns(new List<StorageDrive> { drive1, drive2 });
         var promptBuilder = Substitute.For<IBuildPerformancePromptBuilder>();
         var estimator = Substitute.For<IBuildPerformanceEstimator>();
         var estimate = Estimate(PerformanceCategory.Gaming, 90);
         estimator.EstimateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(estimate);
 
         var handler = new EstimateBuildPerformanceHandler(catalog, promptBuilder, estimator, new RecordingCacheService());
-        var cpu = Guid.NewGuid();
-        var ram = Guid.NewGuid();
-        var gpu = Guid.NewGuid();
-        var d1 = Guid.NewGuid();
-        var d2 = Guid.NewGuid();
 
-        var q1 = new EstimateBuildPerformanceQuery(cpu, ram, gpu,
-            [new PcBuildPartDto(PcBuildPartType.StorageDrive, d1, 1), new PcBuildPartDto(PcBuildPartType.StorageDrive, d2, 1)]);
-        var q2 = new EstimateBuildPerformanceQuery(cpu, ram, gpu,
-            [new PcBuildPartDto(PcBuildPartType.StorageDrive, d2, 1), new PcBuildPartDto(PcBuildPartType.StorageDrive, d1, 1)]);
+        var q1 = new EstimateBuildPerformanceQuery(null, null, null,
+            [new PcBuildPartDto(PcBuildPartType.StorageDrive, drive1.Id, 1), new PcBuildPartDto(PcBuildPartType.StorageDrive, drive2.Id, 1)]);
+        var q2 = new EstimateBuildPerformanceQuery(null, null, null,
+            [new PcBuildPartDto(PcBuildPartType.StorageDrive, drive2.Id, 1), new PcBuildPartDto(PcBuildPartType.StorageDrive, drive1.Id, 1)]);
 
         await handler.Handle(q1, CancellationToken.None);
         await handler.Handle(q2, CancellationToken.None);
 
         await estimator.Received(1).EstimateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Storage_quantity_affects_cache_key()
+    {
+        var drive = CreateDrive("D1", 1000);
+        var catalog = Substitute.For<ICatalogRepository>();
+        catalog.GetStorageDevicesByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>())
+            .Returns(new List<StorageDrive> { drive });
+        var promptBuilder = Substitute.For<IBuildPerformancePromptBuilder>();
+        var estimator = Substitute.For<IBuildPerformanceEstimator>();
+        var estimate = Estimate(PerformanceCategory.Gaming, 90);
+        estimator.EstimateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(estimate);
+
+        var handler = new EstimateBuildPerformanceHandler(catalog, promptBuilder, estimator, new RecordingCacheService());
+
+        var q1 = new EstimateBuildPerformanceQuery(null, null, null,
+            [new PcBuildPartDto(PcBuildPartType.StorageDrive, drive.Id, 1)]);
+        var q2 = new EstimateBuildPerformanceQuery(null, null, null,
+            [new PcBuildPartDto(PcBuildPartType.StorageDrive, drive.Id, 2)]);
+
+        await handler.Handle(q1, CancellationToken.None);
+        await handler.Handle(q2, CancellationToken.None);
+
+        await estimator.Received(2).EstimateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Unknown_part_id_throws()
+    {
+        var catalog = Substitute.For<ICatalogRepository>();
+        catalog.GetCpuByIdAsync(Arg.Any<Guid>()).Returns(Task.FromResult<Cpu?>(null));
+
+        var handler = new EstimateBuildPerformanceHandler(
+            catalog,
+            Substitute.For<IBuildPerformancePromptBuilder>(),
+            Substitute.For<IBuildPerformanceEstimator>(),
+            new RecordingCacheService());
+
+        var query = new EstimateBuildPerformanceQuery(Guid.NewGuid(), null, null, []);
+
+        var act = () => handler.Handle(query, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task Concurrent_identical_requests_estimate_once()
+    {
+        var catalog = Substitute.For<ICatalogRepository>();
+        var promptBuilder = Substitute.For<IBuildPerformancePromptBuilder>();
+        var estimator = Substitute.For<IBuildPerformanceEstimator>();
+        var estimate = Estimate(PerformanceCategory.Gaming, 90);
+        estimator.EstimateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Delayed(estimate));
+
+        var handler = new EstimateBuildPerformanceHandler(catalog, promptBuilder, estimator, new RecordingCacheService());
+        var query = new EstimateBuildPerformanceQuery(null, null, null, []);
+
+        var first = handler.Handle(query, CancellationToken.None);
+        var second = handler.Handle(query, CancellationToken.None);
+
+        await Task.WhenAll(first, second);
+
+        await estimator.Received(1).EstimateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    private static async Task<BuildPerformanceEstimateDto> Delayed(BuildPerformanceEstimateDto estimate)
+    {
+        await Task.Delay(100);
+        return estimate;
     }
 
     private static BuildPerformanceEstimateDto Estimate(PerformanceCategory category, int score) =>

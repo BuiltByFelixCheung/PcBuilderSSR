@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using MediatR;
 using PcBuilderBackend.Application.Build.Dto;
 using PcBuilderBackend.Application.Common.Interfaces;
@@ -13,32 +14,55 @@ public class EstimateBuildPerformanceHandler(
 {
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(24);
 
+    // In-process per-key gate so concurrent cache misses for the same build compute
+    // the paid estimate exactly once (avoids a cache-stampede on the upstream API).
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new();
+
     public async Task<BuildPerformanceEstimateDto> Handle(
         EstimateBuildPerformanceQuery query,
         CancellationToken cancellationToken)
     {
         var key = BuildCacheKey(query);
+        var gate = Gates.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
 
-        return await cache.GetOrSetAsync(
-            key,
-            async token =>
-            {
-                var cpu = query.CpuId is { } cpuId ? await catalog.GetCpuByIdAsync(cpuId) : null;
-                var ram = query.RamKitId is { } ramId ? await catalog.GetRamByIdAsync(ramId) : null;
-                var gpu = query.GraphicsCardId is { } gpuId ? await catalog.GetGraphicsCardByIdAsync(gpuId) : null;
-                var drives = await LoadDrivesAsync(query.StorageDevices);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            return await cache.GetOrSetAsync(
+                key,
+                token => ComputeAsync(query, token),
+                CacheTtl,
+                cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
 
-                var spec = new BuildPerformanceSpecDto(
-                    DescribeCpu(cpu),
-                    DescribeRam(ram),
-                    DescribeGpu(gpu),
-                    DescribeStorage(drives));
+    private async Task<BuildPerformanceEstimateDto> ComputeAsync(
+        EstimateBuildPerformanceQuery query,
+        CancellationToken cancellationToken)
+    {
+        var cpu = query.CpuId is { } cpuId
+            ? await catalog.GetCpuByIdAsync(cpuId) ?? throw new ArgumentException($"Part {cpuId} was not found.")
+            : null;
+        var ram = query.RamKitId is { } ramId
+            ? await catalog.GetRamByIdAsync(ramId) ?? throw new ArgumentException($"Part {ramId} was not found.")
+            : null;
+        var gpu = query.GraphicsCardId is { } gpuId
+            ? await catalog.GetGraphicsCardByIdAsync(gpuId) ?? throw new ArgumentException($"Part {gpuId} was not found.")
+            : null;
+        var drives = await LoadDrivesAsync(query.StorageDevices);
 
-                var (system, user) = promptBuilder.Build(spec);
-                return await estimator.EstimateAsync(system, user, token);
-            },
-            CacheTtl,
-            cancellationToken);
+        var spec = new BuildPerformanceSpecDto(
+            DescribeCpu(cpu),
+            DescribeRam(ram),
+            DescribeGpu(gpu),
+            DescribeStorage(drives));
+
+        var (system, user) = promptBuilder.Build(spec);
+        return await estimator.EstimateAsync(system, user, cancellationToken);
     }
 
     private async Task<List<StorageDrive>> LoadDrivesAsync(List<PcBuildPartDto>? rows)
@@ -47,15 +71,28 @@ public class EstimateBuildPerformanceHandler(
             return [];
 
         var ids = rows.Select(row => row.PartId).Distinct().ToList();
-        return await catalog.GetStorageDevicesByIdsAsync(ids);
+        var byId = (await catalog.GetStorageDevicesByIdsAsync(ids)).ToDictionary(drive => drive.Id);
+
+        var drives = new List<StorageDrive>();
+        foreach (var row in rows)
+        {
+            if (!byId.TryGetValue(row.PartId, out var drive))
+                throw new ArgumentException($"Part {row.PartId} was not found.");
+
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(row.Quantity);
+
+            for (var i = 0; i < row.Quantity; i++)
+                drives.Add(drive);
+        }
+
+        return drives;
     }
 
     private static string BuildCacheKey(EstimateBuildPerformanceQuery query)
     {
         var storage = (query.StorageDevices ?? [])
-            .Select(row => row.PartId)
-            .OrderBy(id => id)
-            .Select(id => id.ToString());
+            .Select(row => $"{row.PartId}x{row.Quantity}")
+            .OrderBy(entry => entry);
 
         return $"build-performance:{query.CpuId}:{query.RamKitId}:{query.GraphicsCardId}:{string.Join(",", storage)}";
     }
@@ -72,5 +109,7 @@ public class EstimateBuildPerformanceHandler(
 
     private static string DescribeStorage(IReadOnlyList<StorageDrive> drives) => drives.Count == 0
         ? "None"
-        : string.Join(", ", drives.Select(d => $"{d.Name} ({d.CapacityGb} GB)"));
+        : string.Join(", ", drives
+            .GroupBy(drive => drive.Id)
+            .Select(group => $"{group.Count()}x {group.First().Name} ({group.First().CapacityGb} GB)"));
 }

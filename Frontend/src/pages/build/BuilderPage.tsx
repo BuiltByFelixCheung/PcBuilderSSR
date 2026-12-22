@@ -748,17 +748,9 @@ export function BuilderPage() {
     draft,
     shouldCheckCompatibility(hasParts, draftReady),
   );
-  const [performanceRequested, setPerformanceRequested] = useState(false);
-  const performance = usePcBuildPerformance(
-    draft,
-    performanceRequested && hasParts,
-  );
+  const performance = usePcBuildPerformance(draft, false);
   const handleGeneratePerformance = () => {
-    if (performanceRequested) {
-      void performance.refetch();
-    } else {
-      setPerformanceRequested(true);
-    }
+    void performance.refetch();
   };
   const fields = toPcBuildFields(draft);
   const canSave = canSaveDraft(isViewing, fields, compatibility);
