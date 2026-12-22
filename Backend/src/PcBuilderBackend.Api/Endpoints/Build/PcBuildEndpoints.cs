@@ -55,6 +55,14 @@ public static class PcBuildEndpoints
             .WithSummary("Check draft compatibility")
             .WithDescription("\n    POST /api/builds/compatibility");
 
+        group.MapPost("/performance", EstimatePerformance)
+            .AllowAnonymous()
+            .Produces<BuildPerformanceEstimateDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .WithSummary("Estimate draft build performance")
+            .WithDescription("\n    POST /api/builds/performance");
+
         group.MapPost("/", Create)
             .AllowAnonymous()
             .Produces<PcBuildDto>(StatusCodes.Status201Created)
@@ -124,6 +132,12 @@ public static class PcBuildEndpoints
 
     private static async Task<Ok<CompatibilityCheckDto>> CheckCompatibility(
         [FromBody] CheckPcBuildCompatibilityQuery query,
+        [FromServices] ISender sender,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await sender.Send(query, cancellationToken));
+
+    private static async Task<Ok<BuildPerformanceEstimateDto>> EstimatePerformance(
+        [FromBody] EstimateBuildPerformanceQuery query,
         [FromServices] ISender sender,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await sender.Send(query, cancellationToken));

@@ -34,6 +34,7 @@ import {
   toPcBuildFields,
   updatePcBuild,
   workspaceToDraft,
+  type BuildPerformanceEstimate,
   type CompatibilityCheckResult,
   type CompatibilityIssue,
   type CompatibilitySlot,
@@ -48,6 +49,7 @@ import { enumText, ui } from "@/i18n/translate-enum";
 import { formatCompatibilityFact } from "@/pages/build/compatibility-facts";
 import { useSsrRouteData } from "@/query/route-data";
 import { usePcBuildCompatibility } from "@/hooks/use-pc-build-compatibility";
+import { usePcBuildPerformance } from "@/hooks/use-pc-build-performance";
 import { usePcBuildDetail } from "@/hooks/use-pc-build-detail";
 import { useChassisById } from "@/hooks/use-chassis";
 import { useMotherboard } from "@/hooks/use-motherboards";
@@ -98,6 +100,13 @@ type CompatibilityQuery = {
   error: unknown;
 };
 
+type PerformanceQuery = {
+  data?: BuildPerformanceEstimate;
+  isPending: boolean;
+  isError: boolean;
+  error: unknown;
+};
+
 type DisplayedBuild = PcBuildDraft &
   Pick<PcBuildDetail, "name" | "description">;
 
@@ -117,6 +126,78 @@ function CompatibilityStatus({
         <CompatibilityDetails query={query} enabled={enabled} />
       </CardContent>
     </Card>
+  );
+}
+
+function PerformanceStatus({
+  query,
+  enabled,
+  onGenerate,
+}: Readonly<{
+  query: PerformanceQuery;
+  enabled: boolean;
+  onGenerate: () => void;
+}>) {
+  return (
+    <Card className="builder-performance h-fit w-full">
+      <CardHeader>
+        <CardTitle>
+          <h2>{ui.section("performance")}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="text-muted-foreground">
+        <PerformanceDetails
+          query={query}
+          enabled={enabled}
+          onGenerate={onGenerate}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+function PerformanceDetails({
+  query,
+  enabled,
+  onGenerate,
+}: Readonly<{
+  query: PerformanceQuery;
+  enabled: boolean;
+  onGenerate: () => void;
+}>) {
+  if (!enabled) {
+    return <p>{ui.message("addPartsToEstimate")}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Button
+        type="button"
+        variant="outline"
+        disabled={query.isPending}
+        onClick={onGenerate}
+      >
+        {query.isPending
+          ? ui.message("estimatingPerformance")
+          : ui.action("estimatePerformance")}
+      </Button>
+      {query.isError ? <p>{parseApiError(query.error).message}</p> : null}
+      {query.data ? (
+        <ul className="flex flex-col gap-3">
+          {query.data.categories.map((category) => (
+            <li key={category.category}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-medium text-foreground">
+                  {enumText.performanceCategory(category.category)}
+                </span>
+                <span className="font-semibold">{category.score}</span>
+              </div>
+              <p className="text-sm">{category.summary}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -667,6 +748,18 @@ export function BuilderPage() {
     draft,
     shouldCheckCompatibility(hasParts, draftReady),
   );
+  const [performanceRequested, setPerformanceRequested] = useState(false);
+  const performance = usePcBuildPerformance(
+    draft,
+    performanceRequested && hasParts,
+  );
+  const handleGeneratePerformance = () => {
+    if (performanceRequested) {
+      void performance.refetch();
+    } else {
+      setPerformanceRequested(true);
+    }
+  };
   const fields = toPcBuildFields(draft);
   const canSave = canSaveDraft(isViewing, fields, compatibility);
   const canEditSaved = isSavedBuildOwner(
@@ -719,6 +812,8 @@ export function BuilderPage() {
       canSave={canSave}
       hasParts={hasParts}
       compatibility={compatibility}
+      performance={performance}
+      onGeneratePerformance={handleGeneratePerformance}
       chassis={chassis}
       motherboard={motherboard}
       cpu={cpu}
@@ -743,6 +838,8 @@ function BuilderWorkspace({
   canSave,
   hasParts,
   compatibility,
+  performance,
+  onGeneratePerformance,
   chassis,
   motherboard,
   cpu,
@@ -763,6 +860,8 @@ function BuilderWorkspace({
   canSave: boolean;
   hasParts: boolean;
   compatibility: CompatibilityQuery;
+  performance: PerformanceQuery;
+  onGeneratePerformance: () => void;
   chassis: PartQuery;
   motherboard: PartQuery;
   cpu: PartQuery;
@@ -823,7 +922,14 @@ function BuilderWorkspace({
         />
       ) : null}
       <div className="grid items-start gap-6 min-[1025px]:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
-        <CompatibilityStatus query={compatibility} enabled={hasParts} />
+        <div className="flex flex-col gap-6">
+          <CompatibilityStatus query={compatibility} enabled={hasParts} />
+          <PerformanceStatus
+            query={performance}
+            enabled={hasParts}
+            onGenerate={onGeneratePerformance}
+          />
+        </div>
         <div className="min-w-0">
           <Table>
             <TableHeader>
