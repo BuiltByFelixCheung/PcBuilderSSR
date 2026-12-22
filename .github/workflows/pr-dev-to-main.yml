@@ -112,11 +112,12 @@ jobs:
             echo "TITLE_EOF"
           } >> "$GITHUB_OUTPUT"
 
-          {
-            echo "body<<BODY_EOF"
-            echo "$BODY"
-            echo "BODY_EOF"
-          } >> "$GITHUB_OUTPUT"
+            BODY_DELIM="BODY_EOF_${RANDOM}_${RANDOM}"
+            {
+              echo "body<<$BODY_DELIM"
+              echo "$BODY"
+              echo "$BODY_DELIM"
+            } >> "$GITHUB_OUTPUT"
 
           echo "--- Title ---"
           echo "$TITLE"
