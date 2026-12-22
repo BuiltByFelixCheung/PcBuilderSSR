@@ -103,6 +103,7 @@ type CompatibilityQuery = {
 type PerformanceQuery = {
   data?: BuildPerformanceEstimate;
   isPending: boolean;
+  isFetching: boolean;
   isError: boolean;
   error: unknown;
 };
