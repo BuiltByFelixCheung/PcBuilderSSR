@@ -80,6 +80,8 @@ public class EstimateBuildPerformanceHandler(
                 throw new ArgumentException($"Part {row.PartId} was not found.");
 
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(row.Quantity);
+            if (row.Quantity > 64)
+                throw new ArgumentOutOfRangeException(nameof(row), "Quantity exceeds the supported maximum.");
 
             for (var i = 0; i < row.Quantity; i++)
                 drives.Add(drive);
