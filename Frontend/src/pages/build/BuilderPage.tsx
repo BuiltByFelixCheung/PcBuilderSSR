@@ -174,10 +174,10 @@ function PerformanceDetails({
       <Button
         type="button"
         variant="outline"
-        disabled={query.isPending}
-        onClick={onGenerate}
-      >
-        {query.isPending
+          disabled={query.isFetching}
+          onClick={onGenerate}
+        >
+          {query.isFetching
           ? ui.message("estimatingPerformance")
           : ui.action("estimatePerformance")}
       </Button>
