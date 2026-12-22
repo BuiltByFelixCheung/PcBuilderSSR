@@ -27,7 +27,9 @@ jobs:
           fetch-depth: 0
 
       - name: Install OpenCode CLI
-        run: curl -fsSL https://opencode.ai/v2/install | bash
+        run: |
+          set -o pipefail
+          curl -fsSL https://opencode.ai/v2/install | bash
 
       - name: Verify branches exist
         run: |
