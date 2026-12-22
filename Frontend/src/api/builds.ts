@@ -55,6 +55,8 @@ export const pcBuildKeys = {
   detail: (id: string) => [...pcBuildKeys.details(), id] as const,
   compatibility: (draft: PcBuildDraft) =>
     [...pcBuildKeys.all, "compatibility", draft] as const,
+  performance: (draft: PcBuildDraft) =>
+    [...pcBuildKeys.all, "performance", draft] as const,
 };
 
 export function toPcBuildDraft(detail: PcBuildDetail): PcBuildDraft {
@@ -236,6 +238,26 @@ export type CompatibilityCheckResult = {
   issues: CompatibilityIssue[];
 };
 
+export const PERFORMANCE_CATEGORIES = [
+  "Gaming",
+  "LocalAi",
+  "SoftwareDevelopment",
+  "ContentCreation",
+  "CadModeling",
+  "ThreeDRendering",
+] as const;
+export type PerformanceCategory = (typeof PERFORMANCE_CATEGORIES)[number];
+
+export type BuildPerformanceCategory = {
+  category: PerformanceCategory;
+  score: number;
+  summary: string;
+};
+
+export type BuildPerformanceEstimate = {
+  categories: BuildPerformanceCategory[];
+};
+
 export type CreatePcBuildCommand = PcBuildFields & {
   name: string;
   description: string;
@@ -276,6 +298,14 @@ export function checkPcBuildCompatibility(
 ): Promise<CompatibilityCheckResult> {
   return api
     .post<CompatibilityCheckResult>("/builds/compatibility", query)
+    .then((response) => response.data);
+}
+
+export function estimateBuildPerformance(
+  draft: PcBuildDraft,
+): Promise<BuildPerformanceEstimate> {
+  return api
+    .post<BuildPerformanceEstimate>("/builds/performance", draft)
     .then((response) => response.data);
 }
 

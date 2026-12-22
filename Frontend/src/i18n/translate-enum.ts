@@ -43,6 +43,7 @@ export const enumText = {
   compatibilityStatus: enumLabel("Compatibility.Status"),
   compatibilityReason: enumLabel("Compatibility.Reasons"),
   compatibilitySlot: enumLabel("Compatibility.Slots"),
+  performanceCategory: enumLabel("Performance.Category"),
 };
 
 type Vars = Record<string, string | number>;

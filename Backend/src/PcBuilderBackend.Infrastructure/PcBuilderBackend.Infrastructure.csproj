@@ -27,6 +27,8 @@
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       </PackageReference>
       <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0" />
+      <PackageReference Include="Microsoft.Extensions.AI" Version="11.1.0" />
+      <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
       <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
       <PackageReference Include="StackExchange.Redis" Version="2.9.32" />
       <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="11.0.0" />

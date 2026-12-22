@@ -18,6 +18,7 @@ public static class DependencyInjection
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
         services.AddScoped<ICompatibilityChecker, CompatibilityChecker>();
+        services.AddSingleton<IBuildPerformancePromptBuilder, BuildPerformancePromptBuilder>();
 
         // Register MediatR handlers and pipeline behaviors from this assembly
         services.AddMediatR(cfg =>

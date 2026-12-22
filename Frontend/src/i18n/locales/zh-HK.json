@@ -244,6 +244,16 @@
         "PartSizeExceedsLimits": "零件尺寸超出限制",
         "CpuCoolerRequired": "需要 CPU 散熱器"
       }
+    },
+    "Performance": {
+      "Category": {
+        "Gaming": "遊戲",
+        "LocalAi": "本地 AI / 智能體",
+        "SoftwareDevelopment": "軟件開發",
+        "ContentCreation": "內容創作",
+        "CadModeling": "3D 建模（CAD）",
+        "ThreeDRendering": "3D 渲染"
+      }
     }
   },
   "labels": {
@@ -712,6 +722,7 @@
     "addToBuild": "加入砌機組合",
     "clearBuild": "清空砌機組合",
     "saveBuild": "儲存砌機組合",
+    "estimatePerformance": "估算效能",
     "saveACopy": "另存副本",
     "deleteBuild": "刪除砌機組合",
     "manageMyBuilds": "管理我的砌機組合",
@@ -812,6 +823,7 @@
     "motherboardFormFactors": "主機板規格",
     "psuFormFactors": "電源規格",
     "compatibility": "兼容性",
+    "performance": "效能",
     "sockets": "插座",
     "pictures": "圖片"
   },
@@ -1032,6 +1044,8 @@
     "addPartsToCheck": "加入零件以檢查兼容性。",
     "checkingCompatibility": "正在檢查兼容性…",
     "noIssues": "沒有問題。",
+    "addPartsToEstimate": "加入零件以估算效能。",
+    "estimatingPerformance": "正在估算效能…",
     "couldNotLoadPart": "無法載入此零件。",
     "youAreSignedIn": "你已登入。",
     "chooseNewPassword": "為你的帳戶選擇新密碼。",

@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI; // AddChatClient, AsIChatClient, UseLogging
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using OpenAI;                  // OpenAIClientOptions
 using PcBuilderBackend.Application.Catalog.Chassis;
 using PcBuilderBackend.Application.Catalog.ChassisFans;
 using PcBuilderBackend.Application.Catalog.CpuCoolers;
@@ -26,6 +28,7 @@ using PcBuilderBackend.Application.MasterData.Manufacturers;
 using PcBuilderBackend.Application.MasterData.Manufacturers.Dto;
 using PcBuilderBackend.Application.MasterData.Sockets.Dto;
 using PcBuilderBackend.Domain.Entities;
+using PcBuilderBackend.Infrastructure.Ai;
 using PcBuilderBackend.Infrastructure.Caching;
 using PcBuilderBackend.Infrastructure.Identity;
 using PcBuilderBackend.Infrastructure.Persistence;
@@ -34,6 +37,7 @@ using PcBuilderBackend.Infrastructure.Persistence.Queries;
 using PcBuilderBackend.Infrastructure.Persistence.Repositories;
 using PcBuilderBackend.Infrastructure.Services;
 using StackExchange.Redis;
+using System.ClientModel;      // ApiKeyCredential
 
 namespace PcBuilderBackend.Infrastructure;
 
@@ -105,13 +109,13 @@ public static class DependencyInjection
         services.AddScoped<IExcelImportService, ClosedXmlExcelImportService>();
 
         services.AddScoped<IStorageService, StorageService>();
-        
+
         AddIdentity(services);
         AddJwt(services, configuration);
         AddEmail(services, configuration);
         AddAppOptions(services, configuration);
         AddRedisCache(services, configuration);
-
+        AddOpenRouter(services, configuration);
         return services;
     }
 
@@ -180,5 +184,34 @@ public static class DependencyInjection
         });
 
         services.AddSingleton<ICacheService, RedisCacheService>();
+    }
+
+    private static void AddOpenRouter(IServiceCollection services, IConfiguration configuration)
+    {
+        var openRouter = configuration.GetSection(OpenRouterOptions.SectionName).Get<OpenRouterOptions>()
+            ?? new OpenRouterOptions();
+
+        // Optional feature: skip registration when the AI provider is not configured so
+        // the rest of the app still starts (the endpoint mapper omits /performance too).
+        if (string.IsNullOrWhiteSpace(openRouter.ApiKey) || string.IsNullOrWhiteSpace(openRouter.Model))
+            return;
+
+        openRouter.Validate();
+
+        services.AddSingleton(openRouter);
+
+        services.AddChatClient(_ =>
+                new OpenAI.Chat.ChatClient(
+                    openRouter.Model,
+                    new ApiKeyCredential(openRouter.ApiKey),
+                    new OpenAIClientOptions
+                    {
+                        Endpoint = new Uri(openRouter.BaseUrl),
+                        NetworkTimeout = TimeSpan.FromSeconds(openRouter.TimeoutSeconds)
+                    })
+                    .AsIChatClient())
+            .UseLogging();
+
+        services.AddSingleton<IBuildPerformanceEstimator, OpenRouterBuildPerformanceEstimator>();
     }
 }
