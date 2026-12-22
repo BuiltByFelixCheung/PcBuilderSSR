@@ -426,6 +426,58 @@ public class CompatibilityCheckerTests
         issue.Parts.Should().Contain(p => p.Slot == CompatibilitySlot.Cpu && p.Name == "7700");
     }
 
+    [Fact]
+    public async Task Cpu_without_stock_cooler_and_no_cooler_reports_cpu_cooler_required()
+    {
+        var catalog = new FakeCatalog();
+        var cpu = new Cpu("9700X", ManufacturerId, new CpuSpecs
+        {
+            SocketId = Guid.NewGuid(),
+            SeriesId = Guid.NewGuid(),
+            MaxMemoryGb = 128,
+            IntegratedGraphics = true,
+            IncludedStockCooler = false,
+            ThermalDesignPower = 65,
+            PowerConsumptionWatts = 88
+        });
+        catalog.Cpus[cpu.Id] = cpu;
+
+        var checker = new CompatibilityChecker(catalog);
+
+        var results = await checker.CheckCompatibilityAsync(Request(cpuId: cpu.Id));
+
+        var issue = results.Should().ContainSingle(r => r.Result.Reason == CompatibilityReason.CpuCoolerRequired)
+            .Subject;
+        issue.Parts.Should().Contain(p => p.Slot == CompatibilitySlot.Cpu && p.Name == "9700X");
+        issue.Parts.Should().Contain(p => p.Slot == CompatibilitySlot.CpuCooler && p.PartId == null);
+    }
+
+    [Fact]
+    public async Task Cpu_without_integrated_graphics_and_no_gpu_reports_graphics_required()
+    {
+        var catalog = new FakeCatalog();
+        var cpu = new Cpu("9700X", ManufacturerId, new CpuSpecs
+        {
+            SocketId = Guid.NewGuid(),
+            SeriesId = Guid.NewGuid(),
+            MaxMemoryGb = 128,
+            IntegratedGraphics = false,
+            IncludedStockCooler = true,
+            ThermalDesignPower = 65,
+            PowerConsumptionWatts = 88
+        });
+        catalog.Cpus[cpu.Id] = cpu;
+
+        var checker = new CompatibilityChecker(catalog);
+
+        var results = await checker.CheckCompatibilityAsync(Request(cpuId: cpu.Id));
+
+        var issue = results.Should().ContainSingle(r => r.Result.Reason == CompatibilityReason.RequiresIntegratedGraphics)
+            .Subject;
+        issue.Parts.Should().Contain(p => p.Slot == CompatibilitySlot.Cpu && p.Name == "9700X");
+        issue.Parts.Should().Contain(p => p.Slot == CompatibilitySlot.GraphicsCard && p.PartId == null);
+    }
+
     private static CompatibilityCheckRequest Request(
         Guid? chassisId = null,
         Guid? motherboardId = null,
