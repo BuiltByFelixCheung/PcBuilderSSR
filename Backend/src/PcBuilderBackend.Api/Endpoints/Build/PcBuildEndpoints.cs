@@ -56,7 +56,7 @@ public static class PcBuildEndpoints
             .WithDescription("\n    POST /api/builds/compatibility");
 
         group.MapPost("/performance", EstimatePerformance)
-            .AllowAnonymous()
+            .AllowAnonymous().RequireRateLimiting("auth")
             .Produces<BuildPerformanceEstimateDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status500InternalServerError)
