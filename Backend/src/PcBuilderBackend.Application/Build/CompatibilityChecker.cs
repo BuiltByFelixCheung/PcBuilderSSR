@@ -100,7 +100,7 @@ public class CompatibilityChecker(ICatalogRepository catalog) : ICompatibilityCh
             results.Add(Wrap(
                 PartsCompatibilityResult.Incompatible(CompatibilityReason.CpuCoolerRequired),
                 Ref(CompatibilitySlot.Cpu, parts.Cpu),
-                Ref(CompatibilitySlot.CpuCooler, null)));
+                Ref(CompatibilitySlot.CpuCooler, (Guid?)null)));
 
         if (parts.Cpu is not null && parts.CpuCooler is not null)
             results.Add(Wrap(
@@ -149,7 +149,7 @@ public class CompatibilityChecker(ICatalogRepository catalog) : ICompatibilityCh
             results.Add(Wrap(
                 PartsCompatibilityResult.Incompatible(CompatibilityReason.RequiresIntegratedGraphics),
                 Ref(CompatibilitySlot.Cpu, parts.Cpu),
-                Ref(CompatibilitySlot.GraphicsCard, null)));
+                Ref(CompatibilitySlot.GraphicsCard, (Guid?)null)));
     }
 
     private static void AddPowerChecks(List<CompatibilityCheck> results, LoadedParts parts)
