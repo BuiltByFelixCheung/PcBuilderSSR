@@ -127,14 +127,12 @@ jobs:
         if: steps.check.outputs.commit_count != '0'
         run: |
           DRAFT_FLAG=""
-          if [ "${{ inputs.draft }}" = "true" ]; then
+          if [ "$PR_DRAFT" = "true" ]; then
             DRAFT_FLAG="--draft"
           fi
-          gh pr create \
-            --base main \
-            --head dev \
-            --title "${{ steps.pr.outputs.title }}" \
-            --body "${{ steps.pr.outputs.body }}" \
-            $DRAFT_FLAG
+          gh pr create --base main --head dev --title "$PR_TITLE" --body "$PR_BODY" $DRAFT_FLAG
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ steps.pr.outputs.title }}
+          PR_BODY: ${{ steps.pr.outputs.body }}
+          PR_DRAFT: ${{ inputs.draft }}
