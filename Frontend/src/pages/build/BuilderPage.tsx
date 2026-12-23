@@ -133,10 +133,12 @@ function CompatibilityStatus({
 function PerformanceStatus({
   query,
   enabled,
+  isAuthenticated,
   onGenerate,
 }: Readonly<{
   query: PerformanceQuery;
   enabled: boolean;
+  isAuthenticated: boolean;
   onGenerate: () => void;
 }>) {
   return (
@@ -150,6 +152,7 @@ function PerformanceStatus({
         <PerformanceDetails
           query={query}
           enabled={enabled}
+          isAuthenticated={isAuthenticated}
           onGenerate={onGenerate}
         />
       </CardContent>
@@ -160,14 +163,27 @@ function PerformanceStatus({
 function PerformanceDetails({
   query,
   enabled,
+  isAuthenticated,
   onGenerate,
 }: Readonly<{
   query: PerformanceQuery;
   enabled: boolean;
+  isAuthenticated: boolean;
   onGenerate: () => void;
 }>) {
   if (!enabled) {
     return <p>{ui.message("addPartsToEstimate")}</p>;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p>This is a member only feature, please sign-in.</p>
+        <Button type="button" variant="outline" asChild>
+          <Link to="/login">Sign in</Link>
+        </Button>
+      </div>
+    );
   }
 
   return (
@@ -806,6 +822,7 @@ export function BuilderPage() {
       hasParts={hasParts}
       compatibility={compatibility}
       performance={performance}
+      isAuthenticated={auth.isAuthenticated}
       onGeneratePerformance={handleGeneratePerformance}
       chassis={chassis}
       motherboard={motherboard}
@@ -854,6 +871,7 @@ function BuilderWorkspace({
   hasParts: boolean;
   compatibility: CompatibilityQuery;
   performance: PerformanceQuery;
+  isAuthenticated: boolean;
   onGeneratePerformance: () => void;
   chassis: PartQuery;
   motherboard: PartQuery;
@@ -920,6 +938,7 @@ function BuilderWorkspace({
           <PerformanceStatus
             query={performance}
             enabled={hasParts}
+            isAuthenticated={isAuthenticated}
             onGenerate={onGeneratePerformance}
           />
         </div>
