@@ -123,20 +123,30 @@ public class EstimateBuildPerformanceHandler(
                 .GroupBy(item => item.Drive.Id)
                 .Select(group => $"{group.Sum(item => item.Quantity)}x {group.First().Drive.Name} ({group.First().Drive.CapacityGb} GB)"));
 
-    private static Gate AcquireGate(string key) =>
-        Gates.AddOrUpdate(
-            key,
-            static _ => new Gate { Semaphore = new SemaphoreSlim(1, 1), Users = 1 },
-            static (_, existing) =>
+    private static Gate AcquireGate(string key)
+    {
+        lock (Gates)
+        {
+            if (Gates.TryGetValue(key, out var gate))
             {
-                Interlocked.Increment(ref existing.Users);
-                return existing;
-            });
+                Interlocked.Increment(ref gate.Users);
+                return gate;
+            }
+
+            var created = new Gate { Semaphore = new SemaphoreSlim(1, 1), Users = 1 };
+            Gates.TryAdd(key, created);
+            return created;
+        }
+    }
 
     private static void ReleaseGate(string key, Gate gate)
     {
-        if (Interlocked.Decrement(ref gate.Users) == 0)
-            Gates.TryRemove(new KeyValuePair<string, Gate>(key, gate));
+        lock (Gates)
+        {
+            if (Interlocked.Decrement(ref gate.Users) == 0)
+                Gates.TryRemove(key, out _);
+        }
+    }
     }
 
     private sealed class Gate
