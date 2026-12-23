@@ -171,19 +171,19 @@ function PerformanceDetails({
   isAuthenticated: boolean;
   onGenerate: () => void;
 }>) {
-  if (!enabled) {
-    return <p>{ui.message("addPartsToEstimate")}</p>;
-  }
-
   if (!isAuthenticated) {
     return (
-      <div className="flex flex-col gap-3">
-        <p>{ui.message("memberOnlyFeature")}</p>
-        <Button type="button" variant="outline" asChild>
-          <Link to="/login">{ui.action("signIn")}</Link>
-        </Button>
-      </div>
+      <p>
+        {ui.message("memberOnlyFeature")}{" "}
+        <Link to="/login" className="text-foreground underline">
+          {ui.action("signIn")}
+        </Link>
+      </p>
     );
+  }
+
+  if (!enabled) {
+    return <p>{ui.message("addPartsToEstimate")}</p>;
   }
 
   return (
