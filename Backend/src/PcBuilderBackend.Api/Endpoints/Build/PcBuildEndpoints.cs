@@ -59,7 +59,9 @@ public static class PcBuildEndpoints
         if (app.Services.GetService<OpenRouterOptions>() is not null)
         {
             group.MapPost("/performance", EstimatePerformance)
-                .AllowAnonymous().RequireRateLimiting("auth")
+                .RequireAuthorization(AuthPolicies.BuildWrite)
+                .RequireRateLimiting("auth")
+                .Produces<BuildPerformanceEstimateDto>()
                 .Produces<BuildPerformanceEstimateDto>()
                 .ProducesProblem(StatusCodes.Status400BadRequest)
                 .ProducesProblem(StatusCodes.Status500InternalServerError)
