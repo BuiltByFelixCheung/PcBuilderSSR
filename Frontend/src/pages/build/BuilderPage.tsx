@@ -172,14 +172,7 @@ function PerformanceDetails({
   onGenerate: () => void;
 }>) {
   if (!isAuthenticated) {
-    return (
-      <p>
-        {ui.message("memberOnlyFeature")}{" "}
-        <Link to="/login" className="text-foreground underline">
-          {ui.action("signIn")}
-        </Link>
-      </p>
-    );
+    return <p>{ui.message("memberOnlyFeature")}</p>;
   }
 
   if (!enabled) {
