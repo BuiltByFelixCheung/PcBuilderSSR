@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Link, Route, Routes } from "react-router";
+import { Link, Route, Routes, useLocation } from "react-router";
 import type { PcBuildDetail, PcBuildDraft } from "@/api/builds";
 import { BUILD_PICTURE_EDIT_TOKEN_STORAGE_KEY } from "@/api/builds/picture-edit-token";
 
@@ -201,7 +201,65 @@ describe("BuilderPage", () => {
     expect(getBuildById).not.toHaveBeenCalled();
   });
 
-  it("does not check compatibility when no parts are chosen", async () => {
+  function ReturnStateProbe() {
+  const location = useLocation();
+  const from =
+    location.state &&
+    typeof location.state === "object" &&
+    "from" in location.state &&
+    location.state.from &&
+    typeof location.state.from === "object" &&
+    "pathname" in location.state.from
+      ? String(location.state.from.pathname)
+      : "";
+  return <p>returned:{from}</p>;
+}
+
+it("hides the estimate from guests and returns them to the viewed build", async () => {
+  getBuildById.mockResolvedValue(savedBuild);
+  const user = userEvent.setup();
+  renderWithQuery(
+    <AuthContext.Provider value={authValue()}>
+      <Routes>
+        <Route path="/builds/:buildId" element={<BuilderPage />} />
+        <Route path="/login" element={<ReturnStateProbe />} />
+      </Routes>
+    </AuthContext.Provider>,
+    { route: "/builds/build-1" },
+  );
+
+  const signIn = await screen.findByRole("link", {
+    name: "This is a member only feature, please sign-in.",
+  });
+  expect(signIn).toHaveAttribute("href", "/login");
+  expect(
+    screen.queryByRole("button", { name: "Estimate performance" }),
+  ).not.toBeInTheDocument();
+
+  await user.click(signIn);
+  expect(await screen.findByText("returned:/builds/build-1")).toBeInTheDocument();
+});
+
+it("shows the estimate button to a signed-in member", async () => {
+  getChassisById.mockResolvedValue({
+    id: "case-1",
+    name: "Lian Li O11",
+    manufacturerName: "Lian Li",
+  });
+  renderBuilder(
+    "/builds/current",
+    { chassisId: "case-1" },
+    ownerAuth,
+  );
+  expect(
+    await screen.findByRole("button", { name: "Estimate performance" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("This is a member only feature, please sign-in."),
+  ).not.toBeInTheDocument();
+});
+
+it("does not check compatibility when no parts are chosen", async () => {
     renderWithQuery(<BuilderPage />, { route: "/builds/current" });
     expect(
       await screen.findByRole("heading", { name: "New build" }),

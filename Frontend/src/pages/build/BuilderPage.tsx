@@ -10,12 +10,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Link,
   Navigate,
+  useLocation,
   useMatch,
   useNavigate,
   useParams,
 } from "react-router";
 import { parseApiError } from "@/api/errors.ts";
 import { AuthContext } from "@/auth/auth-context.ts";
+import { buildViewReturnState } from "@/auth/redirect.ts";
 import { usePcBuild } from "@/builds";
 import {
   builderHref,
@@ -171,8 +173,16 @@ function PerformanceDetails({
   isAuthenticated: boolean;
   onGenerate: () => void;
 }>) {
+  const location = useLocation();
+
   if (!isAuthenticated) {
-    return <p>{ui.message("memberOnlyFeature")}</p>;
+    return (
+      <p>
+        <Link to="/login" state={buildViewReturnState(location.pathname)}>
+          {ui.message("memberOnlyFeature")}
+        </Link>
+      </p>
+    );
   }
 
   if (!enabled) {
