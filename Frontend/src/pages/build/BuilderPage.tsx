@@ -178,9 +178,9 @@ function PerformanceDetails({
   if (!isAuthenticated) {
     return (
       <div className="flex flex-col gap-3">
-        <p>This is a member only feature, please sign-in.</p>
+        <p>{ui.message("memberOnlyFeature")}</p>
         <Button type="button" variant="outline" asChild>
-          <Link to="/login">Sign in</Link>
+          <Link to="/login">{ui.action("signIn")}</Link>
         </Button>
       </div>
     );
@@ -822,7 +822,7 @@ export function BuilderPage() {
       hasParts={hasParts}
       compatibility={compatibility}
       performance={performance}
-      isAuthenticated={auth.isAuthenticated}
+      isAuthenticated={auth?.isAuthenticated ?? false}
       onGeneratePerformance={handleGeneratePerformance}
       chassis={chassis}
       motherboard={motherboard}
@@ -849,6 +849,7 @@ function BuilderWorkspace({
   hasParts,
   compatibility,
   performance,
+  isAuthenticated,
   onGeneratePerformance,
   chassis,
   motherboard,
@@ -1212,8 +1213,21 @@ function SingularSlot(
   >,
 ) {
   if ("parts" in props && props.parts) {
-    return <MultiSlot {...props} />;
+    return <MultiSlot {...(props as typeof props & {
+      parts: PcBuildPart[];
+      usePart: (id: string | undefined) => PartQuery;
+      detailHref: (id: string) => string;
+      addLabel: string;
+    })} />;
   }
+
+  // After the runtime check, this is the singular branch.
+  // The union doesn't narrow because `parts` is optional, so assert explicitly.
+  const singular = props as typeof props & {
+    detailHref?: string;
+    partId?: string;
+    query: PartQuery;
+  };
 
   return (
     <TableRow
@@ -1223,13 +1237,13 @@ function SingularSlot(
       <TableCell>{props.label}</TableCell>
       <TableCell>
         <SelectedSingularPart
-          chooseLabel={props.chooseLabel}
-          catalogHref={props.catalogHref}
-          detailHref={props.detailHref}
-          productType={props.productType}
-          partId={props.partId}
-          query={props.query}
-          readOnly={props.readOnly}
+          chooseLabel={singular.chooseLabel}
+          catalogHref={singular.catalogHref}
+          detailHref={singular.detailHref}
+          productType={singular.productType}
+          partId={singular.partId}
+          query={singular.query}
+          readOnly={singular.readOnly}
         />
       </TableCell>
     </TableRow>
