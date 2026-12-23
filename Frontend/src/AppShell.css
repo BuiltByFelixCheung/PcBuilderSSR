@@ -636,7 +636,8 @@
   margin: 24px 0 12px;
 }
 
-.catalog-page .builder-compatibility h2 {
+.catalog-page .builder-compatibility h2,
+.catalog-page .builder-performance h2 {
   margin: 0;
 }
 

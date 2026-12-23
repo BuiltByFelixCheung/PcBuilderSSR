@@ -1061,6 +1061,7 @@
     "buildNameTooLong": "砌機組合名稱不可超過 100 個字元。",
     "buildDescriptionTooLong": "砌機組合描述不可超過 500 個字元。",
     "guestBuildsCannotUpdate": "訪客的砌機組合無法更新",
+    "memberOnlyFeature": "此功能僅限會員使用，請先登入。",
     "emailRequired": "必須填寫電郵。",
     "emailInvalid": "請輸入有效的電郵。",
     "passwordRequired": "必須填寫密碼。",

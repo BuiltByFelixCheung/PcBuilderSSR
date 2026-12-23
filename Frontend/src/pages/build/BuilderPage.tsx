@@ -10,12 +10,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Link,
   Navigate,
+  useLocation,
   useMatch,
   useNavigate,
   useParams,
 } from "react-router";
 import { parseApiError } from "@/api/errors.ts";
 import { AuthContext } from "@/auth/auth-context.ts";
+import { buildViewReturnState } from "@/auth/redirect.ts";
 import { usePcBuild } from "@/builds";
 import {
   builderHref,
@@ -133,10 +135,12 @@ function CompatibilityStatus({
 function PerformanceStatus({
   query,
   enabled,
+  isAuthenticated,
   onGenerate,
 }: Readonly<{
   query: PerformanceQuery;
   enabled: boolean;
+  isAuthenticated: boolean;
   onGenerate: () => void;
 }>) {
   return (
@@ -150,6 +154,7 @@ function PerformanceStatus({
         <PerformanceDetails
           query={query}
           enabled={enabled}
+          isAuthenticated={isAuthenticated}
           onGenerate={onGenerate}
         />
       </CardContent>
@@ -160,12 +165,26 @@ function PerformanceStatus({
 function PerformanceDetails({
   query,
   enabled,
+  isAuthenticated,
   onGenerate,
 }: Readonly<{
   query: PerformanceQuery;
   enabled: boolean;
+  isAuthenticated: boolean;
   onGenerate: () => void;
 }>) {
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return (
+      <p>
+        <Link to="/login" state={buildViewReturnState(location.pathname)}>
+          {ui.message("memberOnlyFeature")}
+        </Link>
+      </p>
+    );
+  }
+
   if (!enabled) {
     return <p>{ui.message("addPartsToEstimate")}</p>;
   }
@@ -806,6 +825,7 @@ export function BuilderPage() {
       hasParts={hasParts}
       compatibility={compatibility}
       performance={performance}
+      isAuthenticated={auth?.isAuthenticated ?? false}
       onGeneratePerformance={handleGeneratePerformance}
       chassis={chassis}
       motherboard={motherboard}
@@ -832,6 +852,7 @@ function BuilderWorkspace({
   hasParts,
   compatibility,
   performance,
+  isAuthenticated,
   onGeneratePerformance,
   chassis,
   motherboard,
@@ -854,6 +875,7 @@ function BuilderWorkspace({
   hasParts: boolean;
   compatibility: CompatibilityQuery;
   performance: PerformanceQuery;
+  isAuthenticated: boolean;
   onGeneratePerformance: () => void;
   chassis: PartQuery;
   motherboard: PartQuery;
@@ -920,6 +942,7 @@ function BuilderWorkspace({
           <PerformanceStatus
             query={performance}
             enabled={hasParts}
+            isAuthenticated={isAuthenticated}
             onGenerate={onGeneratePerformance}
           />
         </div>
@@ -1193,8 +1216,21 @@ function SingularSlot(
   >,
 ) {
   if ("parts" in props && props.parts) {
-    return <MultiSlot {...props} />;
+    return <MultiSlot {...(props as typeof props & {
+      parts: PcBuildPart[];
+      usePart: (id: string | undefined) => PartQuery;
+      detailHref: (id: string) => string;
+      addLabel: string;
+    })} />;
   }
+
+  // After the runtime check, this is the singular branch.
+  // The union doesn't narrow because `parts` is optional, so assert explicitly.
+  const singular = props as typeof props & {
+    detailHref?: string;
+    partId?: string;
+    query: PartQuery;
+  };
 
   return (
     <TableRow
@@ -1204,13 +1240,13 @@ function SingularSlot(
       <TableCell>{props.label}</TableCell>
       <TableCell>
         <SelectedSingularPart
-          chooseLabel={props.chooseLabel}
-          catalogHref={props.catalogHref}
-          detailHref={props.detailHref}
-          productType={props.productType}
-          partId={props.partId}
-          query={props.query}
-          readOnly={props.readOnly}
+          chooseLabel={singular.chooseLabel}
+          catalogHref={singular.catalogHref}
+          detailHref={singular.detailHref}
+          productType={singular.productType}
+          partId={singular.partId}
+          query={singular.query}
+          readOnly={singular.readOnly}
         />
       </TableCell>
     </TableRow>
