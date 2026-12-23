@@ -89,7 +89,7 @@ public class EstimateBuildPerformanceHandler(
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(row.Quantity);
             if (row.Quantity > MaxStorageQuantity)
                 throw new ArgumentOutOfRangeException(
-                    nameof(row), $"Storage quantity exceeds the supported maximum of {MaxStorageQuantity}.");
+                    nameof(row.Quantity), $"Storage quantity exceeds the supported maximum of {MaxStorageQuantity}.");
 
             drives.Add((drive, row.Quantity));
         }

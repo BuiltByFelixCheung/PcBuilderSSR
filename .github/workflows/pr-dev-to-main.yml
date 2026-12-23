@@ -27,7 +27,9 @@ jobs:
           fetch-depth: 0
 
       - name: Install OpenCode CLI
-        run: npm install -g @opencode/cli@2.6.7
+        run: |
+          npm install -g @opencode/cli@2.6.7 --ignore-scripts
+          node "$(npm root -g)/@opencode/cli/postinstall.mjs"
 
       - name: Verify branches exist
         run: |
