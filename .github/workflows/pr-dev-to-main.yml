@@ -1,0 +1,166 @@
+name: PR dev → main
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "OpenCode model (provider/model)"
+        required: false
+        default: "deepseek/deepseek-v4-pro"
+      draft:
+        description: "Open as draft PR"
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  create-pr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install OpenCode CLI
+        run: |
+          npm install -g @opencode/cli@2.6.7 --ignore-scripts
+          node "$(npm root -g)/@opencode/cli/postinstall.mjs"
+
+      - name: Verify branches exist
+        run: |
+          git fetch origin dev main
+          if ! git rev-parse --verify origin/dev >/dev/null 2>&1; then
+            echo "::error::Branch 'dev' not found on origin"
+            exit 1
+          fi
+          if ! git rev-parse --verify origin/main >/dev/null 2>&1; then
+            echo "::error::Branch 'main' not found on origin"
+            exit 1
+          fi
+
+      - name: Check for new commits
+        id: check
+        run: |
+          COMMIT_COUNT=$(git rev-list --count origin/main..origin/dev)
+          echo "commit_count=$COMMIT_COUNT" >> "$GITHUB_OUTPUT"
+          if [ "$COMMIT_COUNT" -eq 0 ]; then
+            echo "::notice::No new commits on dev since last merge to main — nothing to PR"
+          else
+            echo "Found $COMMIT_COUNT commit(s) to merge"
+          fi
+
+      - name: Check for existing PR
+        if: steps.check.outputs.commit_count != '0'
+        id: existing
+        run: |
+          EXISTING=$(gh pr list \
+            --head dev \
+            --base main \
+            --state open \
+            --json url,number \
+            --jq '.[0].url // ""')
+          if [ -n "$EXISTING" ]; then
+            echo "::notice::An open PR from dev to main already exists: $EXISTING"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Collect commit log
+        if: steps.check.outputs.commit_count != '0' && steps.existing.outputs.exists != 'true'
+        run: |
+          {
+            echo "## Commits to merge"
+            echo ""
+            git log origin/main..origin/dev \
+              --no-merges \
+              --pretty=format:'- %s  (`%h`)'
+          } > /tmp/commit-log.md
+
+      - name: Generate PR description with OpenCode
+        if: steps.check.outputs.commit_count != '0' && steps.existing.outputs.exists != 'true'
+        run: |
+          opencode run \
+            --standalone \
+            --auto \
+            --archived \
+            --model "$OPENCODE_MODEL" \
+            "Write a GitHub pull request title and body for merging dev into main.
+
+            Commits being merged from dev:
+            $(cat /tmp/commit-log.md)
+
+            Rules:
+            - Output exactly TWO parts separated by '---BODY---' on its own line
+            - First part: PR title (one line, max 72 chars, summarize the release)
+            - Second part: PR body (Markdown, group related changes under ## headings, note breaking changes)
+            - Do NOT include any other text, explanations, or code fences" \
+            > /tmp/pr-output.txt 2>/tmp/opencode.log
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_MODEL: ${{ inputs.model }}
+
+      - name: Parse title and body
+        if: steps.check.outputs.commit_count != '0' && steps.existing.outputs.exists != 'true'
+        id: pr
+        run: |
+          OUTPUT="$(cat /tmp/pr-output.txt)"
+
+          # Extract everything before ---BODY--- as title
+          TITLE=$(echo "$OUTPUT" | sed '/^---BODY---$/,$d' | tr -d '\n')
+
+          # Extract everything after ---BODY--- as body
+          BODY=$(echo "$OUTPUT" | sed '1,/^---BODY---$/d')
+
+          # Fallbacks
+          if [ -z "$TITLE" ]; then
+            TITLE="Merge dev into main"
+          fi
+          if [ -z "$BODY" ]; then
+            BODY="$(cat /tmp/commit-log.md)"
+          fi
+
+          # Store as step outputs (multiline via heredoc)
+          {
+            echo "title<<TITLE_EOF"
+            echo "$TITLE"
+            echo "TITLE_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          BODY_DELIM="BODY_EOF_${RANDOM}_${RANDOM}"
+          {
+            echo "body<<$BODY_DELIM"
+            echo "$BODY"
+            echo "$BODY_DELIM"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "--- Title ---"
+          echo "$TITLE"
+          echo "--- Body  ---"
+          echo "$BODY"
+
+      - name: Create Pull Request
+        if: steps.check.outputs.commit_count != '0' && steps.existing.outputs.exists != 'true'
+        run: |
+          DRAFT_FLAG=""
+          if [ "$PR_DRAFT" = "true" ]; then
+            DRAFT_FLAG="--draft"
+          fi
+          gh pr create \
+            --base main \
+            --head dev \
+            --title "$PR_TITLE" \
+            --body "$PR_BODY" \
+            $DRAFT_FLAG
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ steps.pr.outputs.title }}
+          PR_BODY: ${{ steps.pr.outputs.body }}
+          PR_DRAFT: ${{ inputs.draft }}

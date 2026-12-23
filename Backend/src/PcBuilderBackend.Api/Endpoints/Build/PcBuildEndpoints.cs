@@ -11,6 +11,7 @@ using PcBuilderBackend.Application.Build.Dto;
 using PcBuilderBackend.Application.Build.Queries;
 using PcBuilderBackend.Application.Common.Authorization;
 using PcBuilderBackend.Application.Common.Dto;
+using PcBuilderBackend.Application.Common.Options;
 
 namespace PcBuilderBackend.Api.Endpoints.Build;
 
@@ -54,6 +55,19 @@ public static class PcBuildEndpoints
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .WithSummary("Check draft compatibility")
             .WithDescription("\n    POST /api/builds/compatibility");
+
+        if (app.Services.GetService<OpenRouterOptions>() is not null)
+        {
+            group.MapPost("/performance", EstimatePerformance)
+                .RequireAuthorization(AuthPolicies.BuildWrite)
+                .RequireRateLimiting("auth")
+                .Produces<BuildPerformanceEstimateDto>()
+                .Produces<BuildPerformanceEstimateDto>()
+                .ProducesProblem(StatusCodes.Status400BadRequest)
+                .ProducesProblem(StatusCodes.Status500InternalServerError)
+                .WithSummary("Estimate draft build performance")
+                .WithDescription("\n    POST /api/builds/performance");
+        }
 
         group.MapPost("/", Create)
             .AllowAnonymous()
@@ -124,6 +138,12 @@ public static class PcBuildEndpoints
 
     private static async Task<Ok<CompatibilityCheckDto>> CheckCompatibility(
         [FromBody] CheckPcBuildCompatibilityQuery query,
+        [FromServices] ISender sender,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await sender.Send(query, cancellationToken));
+
+    private static async Task<Ok<BuildPerformanceEstimateDto>> EstimatePerformance(
+        [Validate] [FromBody] EstimateBuildPerformanceQuery query,
         [FromServices] ISender sender,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await sender.Send(query, cancellationToken));

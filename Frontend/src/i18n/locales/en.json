@@ -244,6 +244,16 @@
         "PartSizeExceedsLimits": "Part size exceeds limits",
         "CpuCoolerRequired": "CPU cooler required"
       }
+    },
+    "Performance": {
+      "Category": {
+        "Gaming": "Gaming",
+        "LocalAi": "Local AI / Agents",
+        "SoftwareDevelopment": "Software Development",
+        "ContentCreation": "Content Creation",
+        "CadModeling": "3D Modeling (CAD)",
+        "ThreeDRendering": "3D Rendering"
+      }
     }
   },
   "labels": {
@@ -712,6 +722,7 @@
     "addToBuild": "Add to Build",
     "clearBuild": "Clear build",
     "saveBuild": "Save build",
+    "estimatePerformance": "Estimate performance",
     "saveACopy": "Save a copy",
     "deleteBuild": "Delete build",
     "manageMyBuilds": "Manage My Builds",
@@ -812,6 +823,7 @@
     "motherboardFormFactors": "Motherboard form factors",
     "psuFormFactors": "PSU form factors",
     "compatibility": "Compatibility",
+    "performance": "Performance",
     "sockets": "Sockets",
     "pictures": "Pictures"
   },
@@ -1032,6 +1044,8 @@
     "addPartsToCheck": "Add parts to check compatibility.",
     "checkingCompatibility": "Checking compatibility…",
     "noIssues": "No issues.",
+    "addPartsToEstimate": "Add parts to estimate performance.",
+    "estimatingPerformance": "Estimating performance…",
     "couldNotLoadPart": "Could not load this part.",
     "youAreSignedIn": "You are signed in.",
     "chooseNewPassword": "Choose a new password for your account.",
