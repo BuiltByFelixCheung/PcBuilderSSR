@@ -240,6 +240,32 @@ it("hides the estimate from guests and returns them to the viewed build", async 
   expect(await screen.findByText("returned:/builds/build-1")).toBeInTheDocument();
 });
 
+it("shows a member-required message to an authenticated non-member", async () => {
+  getBuildById.mockResolvedValue(savedBuild);
+  const nonMemberAuth = authValue({
+    user: testUser,
+    isAuthenticated: true,
+    isMember: false,
+  });
+  renderWithQuery(
+    <AuthContext.Provider value={nonMemberAuth}>
+      <Routes>
+        <Route path="/builds/:buildId" element={<BuilderPage />} />
+      </Routes>
+    </AuthContext.Provider>,
+    { route: "/builds/build-1" },
+  );
+  expect(
+    await screen.findByText("This is a member only feature."),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: "This is a member only feature, please sign-in." }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Estimate performance" }),
+  ).not.toBeInTheDocument();
+});
+
 it("shows the estimate button to a signed-in member", async () => {
   getChassisById.mockResolvedValue({
     id: "case-1",

@@ -1062,6 +1062,7 @@
     "buildDescriptionTooLong": "Build description must be 500 characters or fewer.",
     "guestBuildsCannotUpdate": "Builds by guests cannot be updated",
     "memberOnlyFeature": "This is a member only feature, please sign-in.",
+    "memberRequiredFeature": "This is a member only feature.",
     "emailRequired": "Email is required.",
     "emailInvalid": "Enter a valid email.",
     "passwordRequired": "Password is required.",

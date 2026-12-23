@@ -136,11 +136,13 @@ function PerformanceStatus({
   query,
   enabled,
   isAuthenticated,
+  isMember,
   onGenerate,
 }: Readonly<{
   query: PerformanceQuery;
   enabled: boolean;
   isAuthenticated: boolean;
+  isMember: boolean;
   onGenerate: () => void;
 }>) {
   return (
@@ -155,6 +157,7 @@ function PerformanceStatus({
           query={query}
           enabled={enabled}
           isAuthenticated={isAuthenticated}
+          isMember={isMember}
           onGenerate={onGenerate}
         />
       </CardContent>
@@ -166,11 +169,13 @@ function PerformanceDetails({
   query,
   enabled,
   isAuthenticated,
+  isMember,
   onGenerate,
 }: Readonly<{
   query: PerformanceQuery;
   enabled: boolean;
   isAuthenticated: boolean;
+  isMember: boolean;
   onGenerate: () => void;
 }>) {
   const location = useLocation();
@@ -183,6 +188,10 @@ function PerformanceDetails({
         </Link>
       </p>
     );
+  }
+
+  if (!isMember) {
+    return <p>{ui.message("memberRequiredFeature")}</p>;
   }
 
   if (!enabled) {
@@ -826,6 +835,7 @@ export function BuilderPage() {
       compatibility={compatibility}
       performance={performance}
       isAuthenticated={auth?.isAuthenticated ?? false}
+      isMember={auth?.isMember ?? false}
       onGeneratePerformance={handleGeneratePerformance}
       chassis={chassis}
       motherboard={motherboard}
@@ -853,6 +863,7 @@ function BuilderWorkspace({
   compatibility,
   performance,
   isAuthenticated,
+  isMember,
   onGeneratePerformance,
   chassis,
   motherboard,
@@ -876,6 +887,7 @@ function BuilderWorkspace({
   compatibility: CompatibilityQuery;
   performance: PerformanceQuery;
   isAuthenticated: boolean;
+  isMember: boolean;
   onGeneratePerformance: () => void;
   chassis: PartQuery;
   motherboard: PartQuery;
@@ -943,6 +955,7 @@ function BuilderWorkspace({
             query={performance}
             enabled={hasParts}
             isAuthenticated={isAuthenticated}
+            isMember={isMember}
             onGenerate={onGeneratePerformance}
           />
         </div>
