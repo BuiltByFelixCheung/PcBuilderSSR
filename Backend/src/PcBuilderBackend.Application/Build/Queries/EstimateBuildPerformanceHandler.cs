@@ -147,7 +147,6 @@ public class EstimateBuildPerformanceHandler(
                 Gates.TryRemove(key, out _);
         }
     }
-    }
 
     private sealed class Gate
     {

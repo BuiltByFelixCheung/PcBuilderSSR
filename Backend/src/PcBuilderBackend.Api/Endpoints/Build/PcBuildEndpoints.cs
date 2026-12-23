@@ -143,7 +143,7 @@ public static class PcBuildEndpoints
         TypedResults.Ok(await sender.Send(query, cancellationToken));
 
     private static async Task<Ok<BuildPerformanceEstimateDto>> EstimatePerformance(
-        [FromBody] EstimateBuildPerformanceQuery query,
+        [Validate] [FromBody] EstimateBuildPerformanceQuery query,
         [FromServices] ISender sender,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await sender.Send(query, cancellationToken));

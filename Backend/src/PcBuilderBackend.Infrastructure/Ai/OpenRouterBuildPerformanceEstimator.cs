@@ -28,7 +28,8 @@ public sealed class OpenRouterBuildPerformanceEstimator(
             useJsonSchemaResponseFormat: false,
             cancellationToken);
 
-        var estimate = response.Result;
+        var estimate = response.Result
+            ?? throw new InvalidOperationException("The model returned no performance estimate.");
         Validate(estimate);
         return estimate;
     }
